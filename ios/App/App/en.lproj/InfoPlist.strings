@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "NoFakeCam";
+"NSCameraUsageDescription" = "Camera access is needed to take photos with the anti-forgery pattern.";
+"NSPhotoLibraryAddUsageDescription" = "Permission to add photos is needed to save your shots to the photo library.";

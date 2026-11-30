@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "위조방지 카메라";
+"NSCameraUsageDescription" = "사진에 위조방지 무늬를 새겨 촬영하려면 카메라 접근이 필요합니다.";
+"NSPhotoLibraryAddUsageDescription" = "촬영한 사진을 앨범에 저장하려면 사진 추가 권한이 필요합니다.";
