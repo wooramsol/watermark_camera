@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Separate Vercel project (fingerprint API), not part of the app build.
+    "server/**",
   ]),
 ]);
 

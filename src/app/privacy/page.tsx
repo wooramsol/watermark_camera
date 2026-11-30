@@ -1,0 +1,173 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "개인정보 처리방침 · Privacy Policy — NoFakeCam",
+  description: "NoFakeCam 위조방지 카메라의 개인정보 처리방침",
+};
+
+const UPDATED = "2026년 11월 30일";
+const UPDATED_EN = "November 30, 2026";
+/** Where users can reach the developer. Empty: the contact line is left out. */
+const CONTACT = "112__@naver.com";
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-7">
+      <h2 className="text-base font-black text-slate-900">{title}</h2>
+      <div className="mt-2 space-y-2 text-sm leading-relaxed text-slate-700">{children}</div>
+    </section>
+  );
+}
+
+export default function Privacy() {
+  return (
+    <main className="mx-auto max-w-2xl px-5 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-16 break-keep">
+      <Link href="/" className="text-sm font-bold text-emerald-700">
+        ← NoFakeCam
+      </Link>
+
+      <h1 className="mt-4 text-2xl font-black tracking-tight">개인정보 처리방침</h1>
+      <p className="mt-1 text-xs text-slate-500">시행일: {UPDATED}</p>
+      <p className="mt-4 text-sm leading-relaxed text-slate-700">
+        NoFakeCam(위조방지 카메라, 이하 “앱”)은 사진이 촬영 후 수정되지 않았는지 확인할 수 있게 해 주는 카메라입니다. 앱은
+        회원가입이 없고, 이름·연락처·위치·기기 식별자 같은 개인정보를 수집하지 않습니다. 아래는 앱이 다루는 정보와 그
+        방식입니다.
+      </p>
+
+      <Section title="1. 사진">
+        <p>
+          촬영한 사진은 휴대폰 안에서만 처리되며 서버로 전송되지 않습니다. 앱은 사진에 눈에 보이지 않는 무늬를 넣은 뒤 사진
+          앱(앨범)에 저장합니다. 저장되는 사진에는 위치(GPS) 등 촬영 정보(EXIF)가 포함되지 않습니다.
+        </p>
+        <p>검증할 때 고른 사진도 휴대폰 안에서만 분석되며 서버로 전송되지 않습니다.</p>
+      </Section>
+
+      <Section title="2. 수정 확인용 지문 (서버에 보관되는 유일한 정보)">
+        <p>
+          메신저 등으로 보낸 사진이 수정되었는지 확인할 수 있도록, 촬영할 때 사진의 밝기·색·세부 정보를 칸 단위로 요약한
+          “지문”을 만들어 서버에 보관합니다.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            지문은 휴대폰에서 <b>암호화된 뒤</b> 전송됩니다. 암호를 푸는 열쇠는 사진 속 무늬에만 들어 있어, 운영자를 포함해
+            사진을 가지고 있지 않은 사람은 지문을 열어 볼 수 없습니다.
+          </li>
+          <li>지문은 사진 번호에서 만든 조회용 값으로만 저장되며, 어떤 사람·기기·계정과도 연결되지 않습니다.</li>
+          <li>사진 자체나 사진을 원래대로 되돌릴 수 있는 정보는 보관하지 않습니다.</li>
+          <li>
+            오프라인에서 촬영하면 암호화된 지문이 휴대폰에 잠시 보관되었다가, 인터넷에 연결되면 전송된 뒤 삭제됩니다.
+          </li>
+        </ul>
+        <p>
+          지문은 사진이 나중에 검증될 수 있도록 기간을 정하지 않고 보관합니다. 지문은 개인과 연결되지 않아 특정 사람의 지문을
+          찾아 삭제할 수는 없습니다.
+        </p>
+      </Section>
+
+      <Section title="3. 권한">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>카메라: 사진을 촬영하는 데 사용합니다.</li>
+          <li>사진 추가: 촬영한 사진을 앨범에 저장하는 데 사용합니다(앨범을 읽지는 않습니다).</li>
+          <li>사진 선택: 검증할 때 사용자가 직접 고른 사진 한 장에만 접근합니다.</li>
+        </ul>
+      </Section>
+
+      <Section title="4. 외부 서비스">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            Vercel(미국 Vercel Inc.): 지문 서버와 웹사이트를 운영합니다. 지문은 Vercel Blob 저장소(서울 리전)에 보관됩니다.
+            서버에 요청이 오면 Vercel이 IP 주소·접속 시각 등 일반적인 접속 기록을 남길 수 있습니다.
+          </li>
+          <li>jsDelivr: 글꼴 파일을 내려받는 데 사용하며, 이 과정에서 IP 주소가 전달될 수 있습니다.</li>
+        </ul>
+        <p>광고, 분석 도구, 추적 기술은 사용하지 않으며, 정보를 판매하거나 제3자에게 제공하지 않습니다.</p>
+      </Section>
+
+      <Section title="5. 아동">
+        <p>앱은 개인정보를 수집하지 않으며, 만 14세 미만 아동의 정보를 따로 수집하지 않습니다.</p>
+      </Section>
+
+      <Section title="6. 변경">
+        <p>이 방침이 바뀌면 이 페이지에 시행일과 함께 알립니다.</p>
+        {CONTACT && (
+          <p>
+            문의: <a href={`mailto:${CONTACT}`} className="font-bold text-emerald-700 underline underline-offset-2">{CONTACT}</a>
+          </p>
+        )}
+      </Section>
+
+      <hr className="my-10 border-slate-200" />
+
+      <div lang="en">
+        <h1 className="text-2xl font-black tracking-tight">Privacy Policy</h1>
+        <p className="mt-1 text-xs text-slate-500">Effective {UPDATED_EN}</p>
+        <p className="mt-4 text-sm leading-relaxed text-slate-700">
+          NoFakeCam (“the app”) is a camera that lets anyone check that a photo hasn’t been edited since it was taken. There are
+          no accounts, and the app doesn’t collect personal information such as names, contact details, location or device
+          identifiers.
+        </p>
+
+        <Section title="1. Photos">
+          <p>
+            Photos are processed on your phone and never uploaded. The app adds an invisible pattern and saves the photo to your
+            photo library, without location (GPS) or other EXIF data. Photos you pick for verification are analysed on your phone
+            and never uploaded either.
+          </p>
+        </Section>
+
+        <Section title="2. Edit-check fingerprint (the only thing stored on our server)">
+          <p>
+            So that copies sent through messengers can be checked for edits, the app makes a “fingerprint” when you take a photo
+            — a coarse summary of brightness, colour and detail — and stores it on our server.
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              It is <b>encrypted on your phone</b> before upload. The key exists only inside the photo’s pattern, so nobody without
+              the photo — including us — can open it.
+            </li>
+            <li>It is stored under a lookup value derived from the photo’s random id, not linked to any person, device or account.</li>
+            <li>The photo itself, or anything it could be rebuilt from, is never stored.</li>
+            <li>Taken offline, the encrypted fingerprint waits on your phone until you’re online, then is uploaded and removed.</li>
+          </ul>
+          <p>
+            Fingerprints are kept without a time limit so photos stay verifiable. As they aren’t linked to anyone, we can’t find
+            or delete a particular person’s fingerprints.
+          </p>
+        </Section>
+
+        <Section title="3. Permissions">
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Camera: to take photos.</li>
+            <li>Add to Photos: to save the photos you take (the app doesn’t read your library).</li>
+            <li>Photo picker: only the one photo you choose to verify.</li>
+          </ul>
+        </Section>
+
+        <Section title="4. Third parties">
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              Vercel (Vercel Inc., USA) runs the fingerprint server and the website; fingerprints are kept in Vercel Blob storage
+              (Seoul region). Vercel may keep standard access logs such as IP address and time of request.
+            </li>
+            <li>jsDelivr serves the font files and may receive your IP address.</li>
+          </ul>
+          <p>No ads, analytics or tracking. We don’t sell or share any information.</p>
+        </Section>
+
+        <Section title="5. Children">
+          <p>The app collects no personal information, including from children.</p>
+        </Section>
+
+        <Section title="6. Changes">
+          <p>Changes to this policy will be posted on this page with a new effective date.</p>
+          {CONTACT && (
+            <p>
+              Contact: <a href={`mailto:${CONTACT}`} className="font-bold text-emerald-700 underline underline-offset-2">{CONTACT}</a>
+            </p>
+          )}
+        </Section>
+      </div>
+    </main>
+  );
+}

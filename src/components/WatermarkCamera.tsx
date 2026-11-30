@@ -1,8 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Capacitor } from "@capacitor/core";
-import { MIN_PIXELS, TILE_CELLS, embed, tileCells, verify, type Evidence, type VerifyResult } from "@/lib/watermark";
+import Link from "next/link";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import {
+  MIN_PIXELS,
+  TILE_CELLS,
+  embed,
+  newPhotoId,
+  tileCells,
+  verify,
+  type Edits,
+  type Evidence,
+  type VerifyResult,
+} from "@/lib/watermark";
+import { compare, decodeFingerprint, encodeFingerprint, makeFingerprint } from "@/lib/fingerprint";
+import { bundle, fetchFingerprint, flushPending, lookupKey, register } from "@/lib/registry";
 
 const MAX_PIXELS = 16_000_000; // iOS Safari refuses canvases much larger than ~16.7 MP
 const FRESH_MS = 10 * 60 * 1000; // a photo straight from the camera has a just-now timestamp
@@ -20,9 +33,13 @@ const L = {
       ["현장·사고", "증거 사진"],
       ["인증샷", "운동·출근·리뷰"],
     ],
-    privacy: "사진은 저장되지 않고 휴대폰 안에서만 처리돼요.",
+    privacy: "사진은 서버에 올라가지 않아요. 수정 확인용 암호화 지문만 보관돼요.",
+    privacyLink: "개인정보 처리방침",
     shoot: "촬영하기",
     check: "검증하기",
+    pickLibrary: "사진 보관함",
+    pickFiles: "파일 선택",
+    pickCancel: "취소",
     working: "워터마크 넣는 중…",
     checking: "확인하는 중…",
     saveIos: "앨범에 저장",
@@ -39,16 +56,30 @@ const L = {
     notFresh: "카메라로 방금 찍은 사진만 워터마크를 넣을 수 있어요. [촬영하기]로 다시 찍어 주세요.",
     tooSmall: "사진이 너무 작아 워터마크를 넣을 수 없어요.",
     loadFail: "사진을 읽지 못했어요.",
-    yes: "이 앱으로 찍은 사진입니다",
+    yes: "이 앱으로 찍은, 수정되지 않은 사진입니다",
     no: "이 앱으로 찍은 사진이 아닙니다",
     noHint: "아주 작게 줄었거나 일부만 남도록 많이 잘린 사진은 확인되지 않을 수 있어요.",
+    edited: "편집된 사진입니다",
+    editedHint: "이 앱으로 찍은 원본에서 빨갛게 표시된 부분이 바뀌었어요. 픽셀 하나만 바뀌어도 표시돼요.",
+    editedArea: "바뀐 영역",
+    underOnePct: "1% 미만",
+    editedHintCopy: "촬영할 때와 비교해 빨갛게 표시된 부분이 바뀌었어요.",
+    unsure: {
+      missing: ["수정 여부를 확인할 수 없어요", "이 앱으로 찍은 사진이지만, 촬영 정보가 아직 등록되지 않았어요. 찍은 휴대폰이 인터넷에 연결되면 자동으로 등록돼요."],
+      offline: ["인터넷 연결이 필요해요", "이 앱으로 찍은 사진이에요. 수정 여부는 인터넷에 연결된 상태에서 다시 확인해 주세요."],
+      noid: ["수정 여부를 확인할 수 없어요", "이 앱으로 찍은 사진이지만, 너무 작게 줄었거나 많이 잘려 촬영 정보를 읽지 못했어요. 더 큰 사진으로 확인해 주세요."],
+      noplace: ["수정 여부를 확인할 수 없어요", "이 앱으로 찍은 사진이지만, 크게 변형돼 촬영할 때와 맞춰 볼 수 없었어요."],
+    },
+    registerPending: "인터넷에 연결되면 검증 정보가 자동으로 등록돼요. 그 전에 보낸 사진은 수정 여부를 확인할 수 없어요.",
     at: "촬영 시각",
     timeUnknown: "읽을 수 없음 (사진이 많이 작아짐)",
     state: "상태",
     original: "원본 파일 그대로",
-    copy: "전송·편집된 사본",
+    sentCopy: "전송된 사본 · 촬영 후 수정 없음",
     coverage: "무늬 확인 영역",
     layer: "근거 표시",
+    showCompare: "패턴 비교 보기",
+    hideCompare: "패턴 비교 접기",
     legendOk: "앱 무늬가 읽힌 곳",
     legendWeak: "무늬가 약하거나 없는 곳 — 아주 밝거나 어두운 곳, 또는 편집된 곳",
     expected: "앱 고유 무늬",
@@ -68,9 +99,13 @@ const L = {
       ["Site & accident", "Evidence photos"],
       ["Proof shots", "Workout, work, reviews"],
     ],
-    privacy: "Photos are never stored — everything is processed on your phone.",
+    privacy: "Photos never leave your phone — only an encrypted fingerprint for edit checks is kept.",
+    privacyLink: "Privacy policy",
     shoot: "Take photo",
     check: "Verify",
+    pickLibrary: "Photo Library",
+    pickFiles: "Choose File",
+    pickCancel: "Cancel",
     working: "Adding watermark…",
     checking: "Checking…",
     saveIos: "Save to Photos",
@@ -87,16 +122,30 @@ const L = {
     notFresh: "Only a photo just taken with the camera can be watermarked. Use “Take photo” again.",
     tooSmall: "The photo is too small to carry a watermark.",
     loadFail: "Couldn't read the photo.",
-    yes: "Taken with this app",
+    yes: "Taken with this app — not edited",
     no: "Not taken with this app",
     noHint: "Photos shrunk to a tiny size or cropped down to a small part may not be recognized.",
+    edited: "This photo was edited",
+    editedHint: "The areas marked in red were changed after this app took the photo — even a single pixel shows up.",
+    editedArea: "Changed area",
+    underOnePct: "under 1%",
+    editedHintCopy: "Compared with the photo as it was taken, the areas marked in red were changed.",
+    unsure: {
+      missing: ["Edits can't be checked", "Taken with this app, but its capture record isn't registered yet. It registers automatically once the phone that took it is online."],
+      offline: ["Internet connection needed", "Taken with this app. Check again while online to see whether it was edited."],
+      noid: ["Edits can't be checked", "Taken with this app, but it was shrunk or cropped too much to read its capture record. Try a larger copy."],
+      noplace: ["Edits can't be checked", "Taken with this app, but it was changed too much to line up with the photo as it was taken."],
+    },
+    registerPending: "The verification record registers automatically once you're online. Copies sent before that can't be checked for edits.",
     at: "Taken at",
     timeUnknown: "Unreadable (photo shrunk a lot)",
     state: "State",
     original: "Untouched original file",
-    copy: "Sent / edited copy",
+    sentCopy: "Sent copy · unchanged since it was taken",
     coverage: "Pattern found in",
     layer: "Show evidence",
+    showCompare: "Show pattern comparison",
+    hideCompare: "Hide pattern comparison",
     legendOk: "App pattern read here",
     legendWeak: "Weak or missing — very bright/dark areas, or edited areas",
     expected: "App pattern",
@@ -109,19 +158,30 @@ const L = {
 type Locale = keyof typeof L;
 
 const SAMPLE_URL = "/sample.jpg"; // CC0 photo (Rachel Michetti, via scikit-image) watermarked by this app
-const SAMPLE_TIME = new Date("2026-11-27T05:00:00Z");
+// The sample's photo id; its fingerprint ships with the app (public/sample.fp), so the sample checks offline.
+const SAMPLE_ID = "5a3c1e9f0b7d2468";
 
 const USE_STYLE = ["border-sky-100 bg-sky-50", "border-amber-100 bg-amber-50", "border-emerald-100 bg-emerald-50"];
 const noop = () => () => {};
 /** Browser language on the client, Korean on the server (so hydration matches the server HTML first). */
 const browserLocale = (): Locale => (navigator.language.toLowerCase().startsWith("ko") ? "ko" : "en");
 
-type Shot = { url: string; file: File; saved: boolean };
+type Shot = { url: string; file: File; saved: boolean; registered: boolean | null };
+/** Rectangles in the checked photo's pixels. */
+type Rect = { x: number; y: number; w: number; h: number };
+/**
+ * Comparison with the fingerprint stored at capture, for photos that aren't the untouched original file:
+ * same — content unchanged (a messenger copy); edited — changed where shown; the rest: couldn't compare, and why.
+ */
+type Remote =
+  | { kind: "same"; time: Date }
+  | { kind: "edited"; time: Date; rects: Rect[]; fraction: number }
+  | { kind: "missing" | "offline" | "noid" | "noplace" };
 type View =
   | { kind: "home" }
   | { kind: "camera" }
   | { kind: "shot"; shot: Shot }
-  | { kind: "check"; res: VerifyResult; url: string; w: number; h: number };
+  | { kind: "check"; res: VerifyResult; remote: Remote | null; url: string; w: number; h: number };
 
 const isAndroid = () => /android/i.test(navigator.userAgent);
 /** True inside the iOS/Android app (Capacitor), false on the web. Server render assumes web. */
@@ -135,11 +195,29 @@ const blobToDataUrl = (b: Blob) =>
     r.readAsDataURL(b);
   });
 
+/** anchor: the tapped button in viewport (CSS px = points), so the menu opens from it. */
+type PickOptions = { library: string; files: string; cancel: string; anchor?: { x: number; y: number; width: number; height: number } };
+type PickResult = { cancelled?: boolean; path?: string; name?: string; mimeType?: string };
+/** App-only native plugin (ios/App/App/PhotoPickerPlugin.swift): photo library or Files, never the camera. */
+const PhotoPicker = registerPlugin<{
+  pick(o: PickOptions): Promise<PickResult>;
+}>("PhotoPicker");
+
+/** App: an existing photo to verify, as its original file. null = cancelled. */
+async function pickForCheck(opts: PickOptions) {
+  const r = await PhotoPicker.pick(opts);
+  if (r.cancelled || !r.path) return null;
+  const blob = await (await fetch(r.path)).blob();
+  return new File([blob], r.name ?? "photo", { type: r.mimeType ?? blob.type });
+}
+
 /** App: write the PNG bytes straight into the photo library (add-only permission, no share sheet). */
 async function saveToLibrary(shot: Shot) {
   const { Media } = await import("@capacitor-community/media");
   await Media.savePhoto({ path: await blobToDataUrl(shot.file) });
 }
+const hexBytes = (h: string) => Uint8Array.from(h.match(/../g) ?? [], (b) => parseInt(b, 16));
+
 const stamp = (d: Date) => {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
@@ -176,6 +254,7 @@ export default function WatermarkCamera() {
   const t = L[locale];
   const [view, setView] = useState<View>({ kind: "home" });
   const [busy, setBusy] = useState<string | null>(null);
+  const [compareOpen, setCompareOpen] = useState(false); // verify screen: pattern comparison unfolded
   const [error, setError] = useState<string | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
 
@@ -203,12 +282,21 @@ export default function WatermarkCamera() {
     g.drawImage(bmp, 0, 0, c.width, c.height);
     bmp.close();
     const img = g.getImageData(0, 0, c.width, c.height);
-    embed(img, when);
+    const id = newPhotoId();
+    embed(img, when, id);
     g.putImageData(img, 0, 0);
+    // What the photo looks like now, stored (encrypted) so a messenger copy can later be checked for edits.
+    const fp = encodeFingerprint(makeFingerprint(img, when));
     // PNG keeps every pixel exactly, so the pixel layer survives in the album.
     const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error())), "image/png"));
     const file = new File([blob], `NoFakeCam_${stamp(when)}.png`, { type: "image/png" });
-    return { url: URL.createObjectURL(blob), file, saved: false };
+    const shot: Shot = { url: URL.createObjectURL(blob), file, saved: false, registered: null };
+    // In the background: saving doesn't wait for the network. Offline → queued and retried later.
+    register(id, fp).then((ok) => {
+      shot.registered = ok;
+      setView((v) => (v.kind === "shot" && v.shot === shot ? { ...v } : v));
+    });
+    return shot;
   };
 
   /** Save where this platform can: app → photo library, Android web → download, iOS web → share sheet. */
@@ -286,14 +374,40 @@ export default function WatermarkCamera() {
       const g = ctx2d(c);
       g.drawImage(bmp, 0, 0);
       bmp.close();
-      const res = verify(g.getImageData(0, 0, c.width, c.height));
-      setView({ kind: "check", res, url: URL.createObjectURL(f), w: c.width, h: c.height });
+      const img = g.getImageData(0, 0, c.width, c.height);
+      const res = verify(img);
+      const remote = res.original || res.edits || !res.found ? null : await checkRemote(res, img);
+      setCompareOpen(false);
+      setView({ kind: "check", res, remote, url: URL.createObjectURL(f), w: c.width, h: c.height });
     } catch {
       setError(t.loadFail);
     } finally {
       setBusy(null);
     }
   };
+
+  /** A copy of an app photo: fetch its fingerprint by the id in the pattern and look for edits. */
+  const checkRemote = async (res: VerifyResult, img: ImageData): Promise<Remote> => {
+    if (!res.id || !res.evidence) return { kind: "noid" };
+    const got = await fetchFingerprint(res.id);
+    if (got.kind !== "found") return { kind: got.kind };
+    const fp = decodeFingerprint(got.fp);
+    if (!fp) return { kind: "missing" };
+    await nextFrame();
+    const t = compare(fp, img, (res.evidence.tx + res.evidence.ty) / 2);
+    if (!t) return { kind: "noplace" };
+    const time = new Date(fp.time * 1000);
+    return t.rects.length ? { kind: "edited", time, rects: t.rects, fraction: t.fraction } : { kind: "same", time };
+  };
+
+  // Uploads that failed (taken offline) go out when the app opens or the connection comes back.
+  useEffect(() => {
+    flushPending();
+    const on = () => flushPending();
+    window.addEventListener("online", on);
+    lookupKey(hexBytes(SAMPLE_ID)).then((k) => bundle(k, "/sample.fp"));
+    return () => window.removeEventListener("online", on);
+  }, []);
 
   const save = async (shot: Shot) => {
     if (isNative()) {
@@ -327,7 +441,19 @@ export default function WatermarkCamera() {
     />
   );
   const checkButton = (label: string, cls: string) => (
-    <label className={`${cls} cursor-pointer gap-1.5`}>
+    <label
+      className={`${cls} cursor-pointer gap-1.5`}
+      onClick={(e) => {
+        // The web picker always offers "Take Photo" on iOS; the app uses its own library/Files picker instead.
+        if (!isNative()) return;
+        e.preventDefault();
+        setError(null);
+        const { x, y, width, height } = e.currentTarget.getBoundingClientRect();
+        pickForCheck({ library: t.pickLibrary, files: t.pickFiles, cancel: t.pickCancel, anchor: { x, y, width, height } })
+          .then((f) => f && runCheck(f))
+          .catch(() => setError(t.loadFail));
+      }}
+    >
       <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-4-4" />
@@ -346,7 +472,13 @@ export default function WatermarkCamera() {
   );
 
   return (
-    <section className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pt-6 pb-4 break-keep">
+    <section
+      className={`mx-auto flex max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-4 break-keep ${
+        // After a shot and on the verdict: photo + everything on one screen, no scrolling (until the user unfolds
+        // the pattern comparison).
+        view.kind === "shot" || (view.kind === "check" && !compareOpen) ? "h-dvh" : "min-h-dvh"
+      }`}
+    >
       <div className="flex items-start justify-between gap-4">
         <h1 className="text-[26px] font-black tracking-tight min-[375px]:text-3xl">{t.title}</h1>
         <div className="flex shrink-0 rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-bold">
@@ -396,13 +528,15 @@ export default function WatermarkCamera() {
               </li>
             ))}
           </ul>
-          <p className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden>
+          <Link href="/privacy" className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden>
               <rect x="5" y="11" width="14" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
-            {t.privacy}
-          </p>
+            <span>
+              {t.privacy} <span className="whitespace-nowrap underline underline-offset-2">{t.privacyLink}</span>
+            </span>
+          </Link>
           {/* Pinned to the bottom so the shutter is on the first screen even on small phones. */}
           <div className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2.5 bg-slate-50/95 px-5 pt-3 pb-4 backdrop-blur">
             <button onClick={openCamera} disabled={!!busy} className={`${primary} gap-1.5`}>
@@ -418,9 +552,16 @@ export default function WatermarkCamera() {
       )}
 
       {view.kind === "shot" && (
-        <div className="mt-5 flex flex-1 flex-col">
-          {/* eslint-disable-next-line @next/next/no-img-element -- blob URL; plain <img> so long-press save works */}
-          <img src={view.shot.url} alt="" className="w-full rounded-2xl border border-slate-200 [-webkit-touch-callout:default]" />
+        <div className="mt-4 flex min-h-0 flex-1 flex-col">
+          {/* The photo shrinks to whatever height is left, so the buttons below always fit. */}
+          <div className="relative min-h-0 flex-1">
+            {/* eslint-disable-next-line @next/next/no-img-element -- blob URL; plain <img> so long-press save works */}
+            <img
+              src={view.shot.url}
+              alt=""
+              className="absolute inset-0 m-auto max-h-full max-w-full rounded-2xl border border-slate-200 [-webkit-touch-callout:default]"
+            />
+          </div>
           {view.shot.saved ? (
             <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-800">
               ✓ {isNative() ? t.savedApp : isAndroid() ? t.savedAndroid : t.saveIosHint}
@@ -428,14 +569,17 @@ export default function WatermarkCamera() {
           ) : (
             <p className="mt-3 text-xs text-slate-500">{t.saveIosHint}</p>
           )}
-          <div className="mt-auto space-y-3 pt-6">
-            <button onClick={() => save(view.shot)} className={view.shot.saved ? ghost : primary}>
-              {view.shot.saved ? t.saveAgain : t.saveIos}
-            </button>
-            <button onClick={openCamera} className={view.shot.saved ? primary : ghost}>
-              {t.again}
-            </button>
-            <button onClick={() => setView({ kind: "home" })} className="w-full py-2 text-sm text-slate-500">
+          {view.shot.registered === false && <p className="mt-2 text-xs text-amber-700">{t.registerPending}</p>}
+          <div className="shrink-0 pt-3">
+            <div className="grid grid-cols-2 gap-2.5">
+              <button onClick={() => save(view.shot)} className={view.shot.saved ? ghost : primary}>
+                {view.shot.saved ? t.saveAgain : t.saveIos}
+              </button>
+              <button onClick={openCamera} className={view.shot.saved ? primary : ghost}>
+                {t.again}
+              </button>
+            </div>
+            <button onClick={() => setView({ kind: "home" })} className="mt-1 w-full py-2.5 text-sm text-slate-500">
               {t.home}
             </button>
           </div>
@@ -443,11 +587,11 @@ export default function WatermarkCamera() {
       )}
 
       {view.kind === "check" && (
-        <div className="mt-5 flex flex-1 flex-col">
-          <Verdict view={view} t={t} fmt={fmtTime} />
-          <div className="mt-auto space-y-3 pt-6">
+        <div className="mt-4 flex min-h-0 flex-1 flex-col">
+          <Verdict view={view} t={t} fmt={fmtTime} open={compareOpen} setOpen={setCompareOpen} />
+          <div className="shrink-0 pt-3">
             {checkButton(t.check, primary)}
-            <button onClick={() => setView({ kind: "home" })} className="w-full py-2 text-sm text-slate-500">
+            <button onClick={() => setView({ kind: "home" })} className="mt-1 w-full py-2.5 text-sm text-slate-500">
               {t.home}
             </button>
           </div>
@@ -466,71 +610,127 @@ function Verdict({
   view,
   t,
   fmt,
+  open,
+  setOpen,
 }: {
   view: Extract<View, { kind: "check" }>;
   t: Dict;
   fmt: (d: Date) => string;
+  open: boolean;
+  setOpen: (o: boolean) => void;
 }) {
-  const { res } = view;
+  const { res, remote } = view;
   const ev = res.evidence;
   const [layer, setLayer] = useState(true);
+  const same = res.original || remote?.kind === "same";
+  const edited = res.edits
+    ? { rects: editsToRects(res.edits), fraction: res.edits.fraction, hint: t.editedHint }
+    : remote?.kind === "edited"
+      ? { rects: remote.rects, fraction: remote.fraction, hint: t.editedHintCopy }
+      : null;
+  const time = res.time ?? (remote && "time" in remote ? remote.time : null);
+  const unsure = !same && !edited && res.found ? t.unsure[remote && remote.kind in t.unsure ? (remote.kind as keyof Dict["unsure"]) : "noid"] : null;
+  const showPattern = !edited && ev && res.found;
+  const card = "mt-3 shrink-0 rounded-2xl border p-4";
+  const title = "flex items-center gap-2 text-[17px] leading-snug font-black";
+  const badge = "grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs text-white";
   return (
-    <div>
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
-        {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
-        <img src={view.url} alt="" className="block w-full" />
-        {ev && res.found && layer && <Overlay ev={ev} w={view.w} h={view.h} />}
-      </div>
-      {ev && res.found && (
-        <div className="mt-2 flex items-start justify-between gap-3">
-          <div className="space-y-1 text-[11px] leading-snug text-slate-500">
-            <p className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-emerald-500/70" />
-              {t.legendOk}
-            </p>
-            <p className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-rose-500/40" />
-              {t.legendWeak}
-            </p>
-          </div>
-          <label className="flex shrink-0 items-center gap-1.5 text-xs font-bold text-slate-600">
-            <input type="checkbox" checked={layer} onChange={(e) => setLayer(e.target.checked)} className="accent-emerald-600" />
-            {t.layer}
-          </label>
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* The photo takes whatever height is left so the whole verdict fits one screen. The box is sized to the
+          photo's own shape (container units), so the overlays (inset-0) line up with it exactly. */}
+      <div className={`relative [container-type:size] ${open ? "h-[36dvh] shrink-0" : "min-h-32 flex-1"}`}>
+        <div
+          className="absolute inset-0 m-auto overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
+          style={{ width: `min(100cqw, 100cqh * ${view.w / view.h})`, height: `min(100cqh, 100cqw * ${view.h / view.w})` }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
+          <img src={view.url} alt="" className="block h-full w-full" />
+          {edited ? (
+            <EditsOverlay rects={edited.rects} w={view.w} h={view.h} />
+          ) : (
+            showPattern && layer && <Overlay ev={ev} w={view.w} h={view.h} />
+          )}
         </div>
-      )}
+      </div>
 
-      {res.found ? (
-        <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
-          <p className="flex items-center gap-2 text-lg font-black text-emerald-900">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-600 text-sm text-white">✓</span>
-            {t.yes}
+      {edited ? (
+        <div className={`${card} border-rose-200 bg-rose-50 text-rose-900`}>
+          <p className={title}>
+            <span className={`${badge} bg-rose-600`}>!</span>
+            {t.edited}
           </p>
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm text-emerald-900">
-            <dt className="text-emerald-700">{t.at}</dt>
-            <dd className="font-bold">{res.time ? fmt(res.time) : t.timeUnknown}</dd>
-            <dt className="text-emerald-700">{t.state}</dt>
-            <dd className="font-bold">{res.original ? t.original : t.copy}</dd>
-            {ev && (
+          <p className="mt-1.5 text-sm leading-snug">{edited.hint}</p>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
+            {time && (
               <>
-                <dt className="text-emerald-700">{t.coverage}</dt>
-                <dd className="font-bold">{Math.round(ev.coverage * 100)}%</dd>
+                <dt className="text-rose-700">{t.at}</dt>
+                <dd className="font-bold">{fmt(time)}</dd>
               </>
             )}
+            <dt className="text-rose-700">{t.editedArea}</dt>
+            <dd className="font-bold">{edited.fraction < 0.01 ? t.underOnePct : `${Math.round(edited.fraction * 100)}%`}</dd>
           </dl>
         </div>
+      ) : same ? (
+        <div className={`${card} border-emerald-200 bg-emerald-50 text-emerald-900`}>
+          <p className={title}>
+            <span className={`${badge} bg-emerald-600`}>✓</span>
+            {t.yes}
+          </p>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-sm">
+            <dt className="text-emerald-700">{t.at}</dt>
+            <dd className="font-bold">{time ? fmt(time) : t.timeUnknown}</dd>
+            <dt className="text-emerald-700">{t.state}</dt>
+            <dd className="font-bold">{res.original ? t.original : t.sentCopy}</dd>
+          </dl>
+        </div>
+      ) : unsure ? (
+        <div className={`${card} border-amber-200 bg-amber-50 text-amber-900`}>
+          <p className={title}>
+            <span className={`${badge} bg-amber-500`}>?</span>
+            {unsure[0]}
+          </p>
+          <p className="mt-1.5 text-sm leading-snug">{unsure[1]}</p>
+        </div>
       ) : (
-        <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-5">
-          <p className="flex items-center gap-2 text-lg font-black">
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-slate-400 text-sm text-white">✕</span>
+        <div className={`${card} border-slate-200 bg-white`}>
+          <p className={title}>
+            <span className={`${badge} bg-slate-400`}>✕</span>
             {t.no}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-slate-500">{t.noHint}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-slate-500">{t.noHint}</p>
         </div>
       )}
 
       {ev && (
-        <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="mt-1 flex shrink-0 items-center justify-between gap-3">
+          <button onClick={() => setOpen(!open)} className="flex items-center gap-1 py-2 text-xs font-bold text-slate-600">
+            <span className={`inline-block transition-transform ${open ? "rotate-90" : ""}`}>›</span>
+            {open ? t.hideCompare : t.showCompare}
+          </button>
+          {showPattern && (
+            <label className="flex items-center gap-1.5 py-2 text-xs font-bold text-slate-600">
+              <input type="checkbox" checked={layer} onChange={(e) => setLayer(e.target.checked)} className="accent-emerald-600" />
+              {t.layer}
+            </label>
+          )}
+        </div>
+      )}
+
+      {ev && open && (
+        <div className="shrink-0 rounded-2xl border border-slate-200 bg-white p-4">
+          {showPattern && (
+            <div className="mb-3 space-y-1 text-[11px] leading-snug text-slate-500">
+              <p className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-emerald-500/70" />
+                {t.legendOk}
+              </p>
+              <p className="flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-rose-500/40" />
+                {t.legendWeak}
+              </p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3 text-center text-xs font-bold text-slate-600">
             <figure>
               <PatternCanvas cells={ev.expected} />
@@ -550,6 +750,14 @@ function Verdict({
       )}
     </div>
   );
+}
+
+/** Pixel-layer edit blocks as rectangles. */
+function editsToRects(e: Edits): Rect[] {
+  const out: Rect[] = [];
+  for (let r = 0; r < e.rows; r++)
+    for (let c = 0; c < e.cols; c++) if (e.mask[r * e.cols + c]) out.push({ x: c * e.size, y: r * e.size, w: e.size, h: e.size });
+  return out;
 }
 
 /** The app pattern drawn where it was read: green cells on tiles that matched, a rose wash where it was weak. */
@@ -586,6 +794,63 @@ function Overlay({ ev, w, h }: { ev: Evidence; w: number; h: number }) {
         }
       }
   }, [ev, w, h]);
+  return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" />;
+}
+
+/** Touching rectangles merged into their bounding boxes: one ring per edited spot. */
+function groupRects(rects: Rect[]): Rect[] {
+  let boxes = rects.map((r) => ({ ...r }));
+  const touch = (a: Rect, b: Rect) =>
+    a.x <= b.x + b.w + 1 && b.x <= a.x + a.w + 1 && a.y <= b.y + b.h + 1 && b.y <= a.y + a.h + 1;
+  for (let merged = true; merged; ) {
+    merged = false;
+    const out: Rect[] = [];
+    for (const b of boxes) {
+      const o = out.find((a) => touch(a, b));
+      if (!o) {
+        out.push(b);
+        continue;
+      }
+      const x1 = Math.max(o.x + o.w, b.x + b.w);
+      const y1 = Math.max(o.y + o.h, b.y + b.h);
+      o.x = Math.min(o.x, b.x);
+      o.y = Math.min(o.y, b.y);
+      o.w = x1 - o.x;
+      o.h = y1 - o.y;
+      merged = true;
+    }
+    boxes = out;
+  }
+  return boxes;
+}
+
+/** Red areas where the photo was changed; small edits also get a ring so they can't be missed at preview size. */
+function EditsOverlay({ rects, w, h }: { rects: Rect[]; w: number; h: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const k = Math.min(1, 1400 / Math.max(w, h));
+    c.width = Math.round(w * k);
+    c.height = Math.round(h * k);
+    const g = c.getContext("2d")!;
+    g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = "rgba(225,29,72,0.45)";
+    for (const r of rects) g.fillRect(r.x * k, r.y * k, r.w * k + 0.5, r.h * k + 0.5);
+    g.strokeStyle = "rgba(225,29,72,0.95)";
+    g.lineWidth = Math.max(1.5, c.width / 500);
+    for (const r of rects) g.strokeRect(r.x * k, r.y * k, r.w * k, r.h * k);
+    const groups = groupRects(rects);
+    if (groups.length <= 8) {
+      const ring = Math.max(c.width, c.height) * 0.045;
+      g.lineWidth = Math.max(3, c.width / 200);
+      for (const r of groups) {
+        g.beginPath();
+        g.arc((r.x + r.w / 2) * k, (r.y + r.h / 2) * k, Math.max(ring, Math.max(r.w, r.h) * k), 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+  }, [rects, w, h]);
   return <canvas ref={ref} className="pointer-events-none absolute inset-0 h-full w-full" />;
 }
 
@@ -650,7 +915,7 @@ function SamplePreview({ badge, cta }: { badge: string; cta: string }) {
     const c = ref.current;
     if (!c) return;
     const N = TILE_CELLS;
-    const cells = tileCells(SAMPLE_TIME);
+    const cells = tileCells();
     const cell = 6; // canvas px per cell
     const tilesX = 4;
     c.width = N * cell * tilesX;

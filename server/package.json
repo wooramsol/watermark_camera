@@ -1,0 +1,11 @@
+{
+  "name": "nofakecam-fingerprint-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.ts"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
+}
