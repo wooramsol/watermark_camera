@@ -26,20 +26,10 @@ const L = {
     tagline: "AI 조작 걱정 없는 진짜 사진 인증",
     lead: "AI로 만든 가짜 사진이 늘고 있어요.\n촬영한 사진은 눈에 보이지 않는 고유 무늬가 새겨져, 조작된 사진인지 바로 확인할 수 있습니다.",
     sampleBadge: "고유 무늬 (확대 표시)",
-    sampleTry: "눌러서 견본 검증해보기 →",
-    usesTitle: "이럴 때 쓰세요",
-    uses: [
-      ["중고거래", "실물 인증"],
-      ["현장·사고", "증거 사진"],
-      ["인증샷", "운동·출근·리뷰"],
-    ],
-    privacy: "사진은 서버에 올라가지 않아요. 수정 확인용 암호화 지문만 보관돼요.",
-    privacyLink: "개인정보 처리방침",
+    uses: ["중고거래", "현장사고", "영수증", "인증샷"],
+    privacy: "사진은 서버에 저장되지 않고 암호화된 지문만 보관해요.",
     shoot: "촬영하기",
     check: "검증하기",
-    pickLibrary: "사진 보관함",
-    pickFiles: "파일 선택",
-    pickCancel: "취소",
     working: "워터마크 넣는 중…",
     checking: "확인하는 중…",
     saveIos: "앨범에 저장",
@@ -78,8 +68,6 @@ const L = {
     sentCopy: "전송된 사본 · 촬영 후 수정 없음",
     coverage: "무늬 확인 영역",
     layer: "근거 표시",
-    showCompare: "패턴 비교 보기",
-    hideCompare: "패턴 비교 접기",
     legendOk: "앱 무늬가 읽힌 곳",
     legendWeak: "무늬가 약하거나 없는 곳 — 아주 밝거나 어두운 곳, 또는 편집된 곳",
     expected: "앱 고유 무늬",
@@ -89,23 +77,13 @@ const L = {
   },
   en: {
     title: "NoFakeCam",
-    tagline: "Prove your photo is real — even in the age of AI fakes",
-    lead: "AI-made fake photos are on the rise.\nPhotos you take carry a unique invisible pattern, so you can instantly check whether a photo has been tampered with.",
+    tagline: "Prove your photo is real",
+    lead: "AI-made fake photos are on the rise.\nPhotos you take carry an invisible pattern, so you can instantly check if they were tampered with.",
     sampleBadge: "Hidden pattern (magnified)",
-    sampleTry: "Tap to verify the sample →",
-    usesTitle: "Great for",
-    uses: [
-      ["Marketplace", "Real item proof"],
-      ["Site & accident", "Evidence photos"],
-      ["Proof shots", "Workout, work, reviews"],
-    ],
-    privacy: "Photos never leave your phone — only an encrypted fingerprint for edit checks is kept.",
-    privacyLink: "Privacy policy",
+    uses: ["Resale", "Accidents", "Receipts", "Proof shots"],
+    privacy: "Only an encrypted fingerprint is kept, never your photo.",
     shoot: "Take photo",
     check: "Verify",
-    pickLibrary: "Photo Library",
-    pickFiles: "Choose File",
-    pickCancel: "Cancel",
     working: "Adding watermark…",
     checking: "Checking…",
     saveIos: "Save to Photos",
@@ -144,8 +122,6 @@ const L = {
     sentCopy: "Sent copy · unchanged since it was taken",
     coverage: "Pattern found in",
     layer: "Show evidence",
-    showCompare: "Show pattern comparison",
-    hideCompare: "Hide pattern comparison",
     legendOk: "App pattern read here",
     legendWeak: "Weak or missing — very bright/dark areas, or edited areas",
     expected: "App pattern",
@@ -157,11 +133,16 @@ const L = {
 
 type Locale = keyof typeof L;
 
-const SAMPLE_URL = "/sample.jpg"; // CC0 photo (Rachel Michetti, via scikit-image) watermarked by this app
+const SAMPLE_URL = "/sample.jpg"; // our own doorstep photo, watermarked by this app (sent-copy JPEG)
 // The sample's photo id; its fingerprint ships with the app (public/sample.fp), so the sample checks offline.
 const SAMPLE_ID = "5a3c1e9f0b7d2468";
 
-const USE_STYLE = ["border-sky-100 bg-sky-50", "border-amber-100 bg-amber-50", "border-emerald-100 bg-emerald-50"];
+const USE_STYLE = [
+  "border-sky-200 bg-sky-100 text-sky-800",
+  "border-amber-200 bg-amber-100 text-amber-800",
+  "border-emerald-200 bg-emerald-100 text-emerald-800",
+  "border-violet-200 bg-violet-100 text-violet-800",
+];
 const noop = () => () => {};
 /** Browser language on the client, Korean on the server (so hydration matches the server HTML first). */
 const browserLocale = (): Locale => (navigator.language.toLowerCase().startsWith("ko") ? "ko" : "en");
@@ -195,17 +176,15 @@ const blobToDataUrl = (b: Blob) =>
     r.readAsDataURL(b);
   });
 
-/** anchor: the tapped button in viewport (CSS px = points), so the menu opens from it. */
-type PickOptions = { library: string; files: string; cancel: string; anchor?: { x: number; y: number; width: number; height: number } };
 type PickResult = { cancelled?: boolean; path?: string; name?: string; mimeType?: string };
-/** App-only native plugin (ios/App/App/PhotoPickerPlugin.swift): photo library or Files, never the camera. */
+/** App-only native plugin (ios/App/App/PhotoPickerPlugin.swift): opens the photo library, never the camera. */
 const PhotoPicker = registerPlugin<{
-  pick(o: PickOptions): Promise<PickResult>;
+  pick(): Promise<PickResult>;
 }>("PhotoPicker");
 
 /** App: an existing photo to verify, as its original file. null = cancelled. */
-async function pickForCheck(opts: PickOptions) {
-  const r = await PhotoPicker.pick(opts);
+async function pickForCheck() {
+  const r = await PhotoPicker.pick();
   if (r.cancelled || !r.path) return null;
   const blob = await (await fetch(r.path)).blob();
   return new File([blob], r.name ?? "photo", { type: r.mimeType ?? blob.type });
@@ -254,7 +233,6 @@ export default function WatermarkCamera() {
   const t = L[locale];
   const [view, setView] = useState<View>({ kind: "home" });
   const [busy, setBusy] = useState<string | null>(null);
-  const [compareOpen, setCompareOpen] = useState(false); // verify screen: pattern comparison unfolded
   const [error, setError] = useState<string | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
 
@@ -350,15 +328,6 @@ export default function WatermarkCamera() {
     else cameraRef.current?.click();
   };
 
-  /** Verify the bundled sample photo (watermarked with this app) so the check screen can be tried right away. */
-  const checkSample = async () => {
-    try {
-      const blob = await (await fetch(SAMPLE_URL)).blob();
-      await runCheck(new File([blob], "NoFakeCam_sample.jpg", { type: blob.type }));
-    } catch {
-      setError(t.loadFail);
-    }
-  };
 
   const runCheck = async (f: File | undefined) => {
     if (!f) return;
@@ -377,7 +346,6 @@ export default function WatermarkCamera() {
       const img = g.getImageData(0, 0, c.width, c.height);
       const res = verify(img);
       const remote = res.original || res.edits || !res.found ? null : await checkRemote(res, img);
-      setCompareOpen(false);
       setView({ kind: "check", res, remote, url: URL.createObjectURL(f), w: c.width, h: c.height });
     } catch {
       setError(t.loadFail);
@@ -444,12 +412,11 @@ export default function WatermarkCamera() {
     <label
       className={`${cls} cursor-pointer gap-1.5`}
       onClick={(e) => {
-        // The web picker always offers "Take Photo" on iOS; the app uses its own library/Files picker instead.
+        // The web picker always offers "Take Photo" on iOS; the app opens the photo library straight away.
         if (!isNative()) return;
         e.preventDefault();
         setError(null);
-        const { x, y, width, height } = e.currentTarget.getBoundingClientRect();
-        pickForCheck({ library: t.pickLibrary, files: t.pickFiles, cancel: t.pickCancel, anchor: { x, y, width, height } })
+        pickForCheck()
           .then((f) => f && runCheck(f))
           .catch(() => setError(t.loadFail));
       }}
@@ -476,11 +443,24 @@ export default function WatermarkCamera() {
       className={`mx-auto flex max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-4 break-keep ${
         // After a shot and on the verdict: photo + everything on one screen, no scrolling (until the user unfolds
         // the pattern comparison).
-        view.kind === "shot" || (view.kind === "check" && !compareOpen) ? "h-dvh" : "min-h-dvh"
+        view.kind === "shot" ? "h-dvh" : "min-h-dvh"
       }`}
     >
       <div className="flex items-start justify-between gap-4">
-        <h1 className="text-[26px] font-black tracking-tight min-[375px]:text-3xl">{t.title}</h1>
+        <div className="flex min-w-0 items-center gap-1">
+          {(view.kind === "shot" || view.kind === "check") && (
+            <button
+              onClick={() => setView({ kind: "home" })}
+              aria-label={t.home}
+              className="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-900 active:bg-slate-200"
+            >
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+          )}
+          <h1 className="truncate text-[26px] font-black tracking-tight min-[375px]:text-3xl">{t.title}</h1>
+        </div>
         <div className="flex shrink-0 rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-bold">
           {(["ko", "en"] as const).map((l) => (
             <button
@@ -512,30 +492,29 @@ export default function WatermarkCamera() {
         <>
           <p className="mt-2 text-base font-bold text-slate-800">{t.tagline}</p>
           <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">{t.lead}</p>
-          <button
-            onClick={checkSample}
-            disabled={!!busy}
-            className="mt-4 block w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm transition active:scale-[0.99]"
-          >
-            <SamplePreview badge={t.sampleBadge} cta={t.sampleTry} />
-          </button>
-          <p className="mt-5 text-xs font-bold text-slate-500">{t.usesTitle}</p>
-          <ul className="mt-2 grid grid-cols-3 gap-2">
-            {t.uses.map(([h, d], i) => (
-              <li key={h} className={`rounded-2xl border p-3 ${USE_STYLE[i]}`}>
-                <p className="text-[13px] leading-tight font-bold text-slate-900">{h}</p>
-                <p className="mt-0.5 text-[11px] leading-snug text-slate-500">{d}</p>
+          {/* One row of tags that stretch to fill the width. The row is one tag high and clips anything that wraps,
+              so a tag that doesn't fit is left out whole (never cut off), and the photo below keeps its size. */}
+          <ul className="mt-4 flex h-[30px] flex-wrap gap-x-1.5 gap-y-8 overflow-hidden">
+            {t.uses.map((u, i) => (
+              <li
+                key={u}
+                className={`flex h-[30px] flex-auto items-center justify-center rounded-full border px-3 text-[13px] font-bold whitespace-nowrap ${USE_STYLE[i % USE_STYLE.length]}`}
+              >
+                {u}
               </li>
             ))}
           </ul>
-          <Link href="/privacy" className="mt-2 flex items-center gap-1.5 text-xs font-bold text-emerald-700">
-            <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden>
+          {/* Just a picture (not tappable). Grows into the space left above the bottom buttons. */}
+          <div className="mt-2.5 flex min-h-56 w-full flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <SamplePreview badge={t.sampleBadge} />
+          </div>
+          {/* Quiet one-liner; tapping it opens the privacy policy. */}
+          <Link href="/privacy" className="mt-2.5 flex items-center justify-center gap-1 text-[11px] text-slate-400">
+            <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden>
               <rect x="5" y="11" width="14" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
             </svg>
-            <span>
-              {t.privacy} <span className="whitespace-nowrap underline underline-offset-2">{t.privacyLink}</span>
-            </span>
+            <span className="truncate">{t.privacy}</span>
           </Link>
           {/* Pinned to the bottom so the shutter is on the first screen even on small phones. */}
           <div className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2.5 bg-slate-50/95 px-5 pt-3 pb-4 backdrop-blur">
@@ -579,26 +558,22 @@ export default function WatermarkCamera() {
                 {t.again}
               </button>
             </div>
-            <button onClick={() => setView({ kind: "home" })} className="mt-1 w-full py-2.5 text-sm text-slate-500">
-              {t.home}
-            </button>
           </div>
         </div>
       )}
 
       {view.kind === "check" && (
         <div className="mt-4 flex min-h-0 flex-1 flex-col">
-          <Verdict view={view} t={t} fmt={fmtTime} open={compareOpen} setOpen={setCompareOpen} />
-          <div className="shrink-0 pt-3">
-            {checkButton(t.check, primary)}
-            <button onClick={() => setView({ kind: "home" })} className="mt-1 w-full py-2.5 text-sm text-slate-500">
-              {t.home}
-            </button>
-          </div>
+          <Verdict view={view} t={t} fmt={fmtTime} />
         </div>
       )}
 
-      {busy && <p className="mt-6 animate-pulse text-center text-sm font-bold text-slate-600">{busy}</p>}
+      {/* Floats over the screen instead of taking space, so nothing above it changes size while it shows. */}
+      {busy && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-20 flex justify-center">
+          <p className="animate-pulse rounded-full bg-slate-900/85 px-4 py-2 text-sm font-bold text-white shadow-lg">{busy}</p>
+        </div>
+      )}
       {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
     </section>
   );
@@ -610,14 +585,10 @@ function Verdict({
   view,
   t,
   fmt,
-  open,
-  setOpen,
 }: {
   view: Extract<View, { kind: "check" }>;
   t: Dict;
   fmt: (d: Date) => string;
-  open: boolean;
-  setOpen: (o: boolean) => void;
 }) {
   const { res, remote } = view;
   const ev = res.evidence;
@@ -636,9 +607,9 @@ function Verdict({
   const badge = "grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs text-white";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* The photo takes whatever height is left so the whole verdict fits one screen. The box is sized to the
-          photo's own shape (container units), so the overlays (inset-0) line up with it exactly. */}
-      <div className={`relative [container-type:size] ${open ? "h-[36dvh] shrink-0" : "min-h-32 flex-1"}`}>
+      {/* The photo gets half the screen; the verdict and the pattern comparison follow below (scrolling if needed).
+          The box is sized to the photo's own shape (container units), so the overlays (inset-0) line up exactly. */}
+      <div className="relative h-[50dvh] shrink-0 [container-type:size]">
         <div
           className="absolute inset-0 m-auto overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
           style={{ width: `min(100cqw, 100cqh * ${view.w / view.h})`, height: `min(100cqh, 100cqw * ${view.h / view.w})` }}
@@ -702,23 +673,18 @@ function Verdict({
         </div>
       )}
 
-      {ev && (
-        <div className="mt-1 flex shrink-0 items-center justify-between gap-3">
-          <button onClick={() => setOpen(!open)} className="flex items-center gap-1 py-2 text-xs font-bold text-slate-600">
-            <span className={`inline-block transition-transform ${open ? "rotate-90" : ""}`}>›</span>
-            {open ? t.hideCompare : t.showCompare}
-          </button>
-          {showPattern && (
-            <label className="flex items-center gap-1.5 py-2 text-xs font-bold text-slate-600">
-              <input type="checkbox" checked={layer} onChange={(e) => setLayer(e.target.checked)} className="accent-emerald-600" />
-              {t.layer}
-            </label>
-          )}
+      {showPattern && (
+        <div className="mt-1 flex shrink-0 justify-end">
+          <label className="flex items-center gap-1.5 py-2 text-xs font-bold text-slate-600">
+            <input type="checkbox" checked={layer} onChange={(e) => setLayer(e.target.checked)} className="accent-emerald-600" />
+            {t.layer}
+          </label>
         </div>
       )}
 
-      {ev && open && (
-        <div className="shrink-0 rounded-2xl border border-slate-200 bg-white p-4">
+      {/* Pattern comparison, always shown. */}
+      {ev && (
+        <div className={`${showPattern ? "" : "mt-3"} shrink-0 rounded-2xl border border-slate-200 bg-white p-4`}>
           {showPattern && (
             <div className="mb-3 space-y-1 text-[11px] leading-snug text-slate-500">
               <p className="flex items-center gap-1.5">
@@ -887,7 +853,7 @@ function revealAt(t: number) {
   return 0;
 }
 
-function SamplePreview({ badge, cta }: { badge: string; cta: string }) {
+function SamplePreview({ badge }: { badge: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const lineRef = useRef<HTMLSpanElement>(null);
   // Driven from JS, not CSS: iOS Safari doesn't always repaint a CSS-animated clip-path on a canvas.
@@ -918,16 +884,24 @@ function SamplePreview({ badge, cta }: { badge: string; cta: string }) {
     const cells = tileCells();
     const cell = 6; // canvas px per cell
     const tilesX = 4;
-    c.width = N * cell * tilesX;
-    c.height = Math.round((c.width * 2) / 3);
-    const g = c.getContext("2d")!;
-    g.fillStyle = "rgba(16,185,129,0.62)";
-    for (let y = 0; y * cell < c.height; y++)
-      for (let x = 0; x * cell < c.width; x++)
-        if (cells[(y % N) * N + (x % N)] > 0) g.fillRect(x * cell, y * cell, cell, cell);
+    // The card's height follows the screen, so the canvas takes the card's shape (square cells).
+    const draw = () => {
+      const aspect = c.clientWidth ? c.clientHeight / c.clientWidth : 2 / 3;
+      c.width = N * cell * tilesX;
+      c.height = Math.round(c.width * aspect);
+      const g = c.getContext("2d")!;
+      g.fillStyle = "rgba(16,185,129,0.62)";
+      for (let y = 0; y * cell < c.height; y++)
+        for (let x = 0; x * cell < c.width; x++)
+          if (cells[(y % N) * N + (x % N)] > 0) g.fillRect(x * cell, y * cell, cell, cell);
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(c);
+    return () => ro.disconnect();
   }, []);
   return (
-    <span className="relative block aspect-[3/2] w-full bg-slate-100">
+    <span className="relative block w-full flex-1 bg-slate-100">
       {/* eslint-disable-next-line @next/next/no-img-element -- small static sample, no optimisation needed */}
       <img src={SAMPLE_URL} alt="" className="absolute inset-0 h-full w-full object-cover" />
       <canvas
@@ -942,9 +916,6 @@ function SamplePreview({ badge, cta }: { badge: string; cta: string }) {
       />
       <span className="absolute top-2.5 left-2.5 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[11px] font-bold text-white">
         ✓ {badge}
-      </span>
-      <span className="absolute right-2.5 bottom-2.5 rounded-full bg-slate-900/85 px-3 py-1.5 text-xs font-bold text-white backdrop-blur">
-        {cta}
       </span>
     </span>
   );

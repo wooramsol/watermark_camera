@@ -10,11 +10,11 @@ class AppViewController: CAPBridgeViewController {
     }
 }
 
-/// Picks one existing image for verification — photo library or Files only, never the camera
-/// (a photo taken just now has no watermark to check).
+/// Picks one existing image for verification from the photo library (never the camera:
+/// a photo taken just now has no watermark to check).
 /// Returns the original file bytes (PNG stays PNG, so the pixel layer survives) via a web-readable path.
 @objc(PhotoPickerPlugin)
-public class PhotoPickerPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControllerDelegate, UIDocumentPickerDelegate {
+public class PhotoPickerPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControllerDelegate {
     public let identifier = "PhotoPickerPlugin"
     public let jsName = "PhotoPicker"
     public let pluginMethods: [CAPPluginMethod] = [
@@ -26,32 +26,10 @@ public class PhotoPickerPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControl
     @objc func pick(_ call: CAPPluginCall) {
         finish(nil) // a still-open earlier pick (double tap) ends as cancelled
         self.call = call
-        let library = call.getString("library") ?? "Photo Library"
-        let files = call.getString("files") ?? "Choose File"
-        let cancel = call.getString("cancel") ?? "Cancel"
-        // The tapped button in web-view viewport points (contentInset "never": viewport = web view frame).
-        let anchor = call.getObject("anchor").map {
-            CGRect(x: ($0["x"] as? Double) ?? 0, y: ($0["y"] as? Double) ?? 0,
-                   width: ($0["width"] as? Double) ?? 0, height: ($0["height"] as? Double) ?? 0)
-        }
+        // Straight to the photo library: that's where the photos to verify are.
         DispatchQueue.main.async {
             guard let vc = self.bridge?.viewController else { return self.finish(nil) }
-            let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-            sheet.addAction(UIAlertAction(title: library, style: .default) { _ in self.openLibrary(from: vc) })
-            sheet.addAction(UIAlertAction(title: files, style: .default) { _ in self.openFiles(from: vc) })
-            sheet.addAction(UIAlertAction(title: cancel, style: .cancel) { _ in self.finish(nil) })
-            // iOS 26+ (and iPad) open the menu from this rect; older iPhones ignore it and show the bottom sheet.
-            if let pop = sheet.popoverPresentationController {
-                if let anchor, let web = self.bridge?.webView {
-                    pop.sourceView = web
-                    pop.sourceRect = anchor
-                } else {
-                    pop.sourceView = vc.view
-                    pop.sourceRect = CGRect(x: vc.view.bounds.midX, y: vc.view.bounds.maxY - 80, width: 0, height: 0)
-                    pop.permittedArrowDirections = []
-                }
-            }
-            vc.present(sheet, animated: true)
+            self.openLibrary(from: vc)
         }
     }
 
@@ -79,24 +57,6 @@ public class PhotoPickerPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControl
             guard let url else { return self.fail(error?.localizedDescription ?? "load failed") }
             self.deliver(copyOf: url) // the provided URL is deleted when this handler returns
         }
-    }
-
-    // MARK: Files
-
-    private func openFiles(from vc: UIViewController) {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.image], asCopy: true)
-        picker.delegate = self
-        picker.allowsMultipleSelection = false
-        vc.present(picker, animated: true)
-    }
-
-    public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        guard let url = urls.first else { return finish(nil) }
-        deliver(copyOf: url)
-    }
-
-    public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        finish(nil)
     }
 
     // MARK: Result
