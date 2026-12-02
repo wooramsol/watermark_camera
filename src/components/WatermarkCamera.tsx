@@ -518,6 +518,7 @@ export default function WatermarkCamera() {
           </Link>
           {/* Pinned to the bottom so the shutter is on the first screen even on small phones. */}
           <div className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2.5 bg-slate-50/95 px-5 pt-3 pb-4 backdrop-blur">
+            {checkButton(t.check, `${ghost} py-4 text-base ${busy ? "pointer-events-none opacity-40" : ""}`)}
             <button onClick={openCamera} disabled={!!busy} className={`${primary} gap-1.5`}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
                 <path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" />
@@ -525,7 +526,6 @@ export default function WatermarkCamera() {
               </svg>
               {t.shoot}
             </button>
-            {checkButton(t.check, `${ghost} py-4 text-base ${busy ? "pointer-events-none opacity-40" : ""}`)}
           </div>
         </>
       )}
