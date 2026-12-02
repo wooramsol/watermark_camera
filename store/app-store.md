@@ -33,7 +33,7 @@ App Store Connect → 앱 → 각 칸에 그대로 붙여 넣으면 돼요. 기�
 
 **프로모션 텍스트** (170자 이내)
 ```
-카톡·메시지로 보낸 사진도 촬영 후 수정됐는지 바로 확인할 수 있어요. 사진은 서버에 올라가지 않습니다.
+AI로 만든 가짜 사진, 이제 구별할 수 있어요.
 ```
 
 **설명** (4000자 이내)
@@ -83,7 +83,7 @@ Prove your photo wasn't edited
 
 **Promotional Text**
 ```
-Even after sending a photo over messaging apps, anyone can check whether it was edited after it was taken. Your photos never leave your device.
+AI-made fake photos? Now you can tell.
 ```
 
 **Description**
