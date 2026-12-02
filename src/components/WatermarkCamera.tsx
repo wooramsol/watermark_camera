@@ -24,7 +24,7 @@ const L = {
   ko: {
     title: "위조방지 카메라",
     tagline: "AI 조작 걱정 없는 진짜 사진 인증",
-    lead: "AI로 만든 가짜 사진이 늘고 있어요.\n촬영한 사진은 눈에 보이지 않는 고유 무늬가 새겨져, 조작된 사진인지 바로 확인할 수 있습니다.",
+    lead: "AI로 만든 가짜 사진이 늘고 있어요.\n이 앱으로 촬영한 사진은 눈에 보이지 않는 고유 패턴이 새겨져, 조작된 사진인지 바로 확인할 수 있습니다.",
     sampleBadge: "워터마크 표시",
     uses: ["중고거래", "현장사고", "영수증", "인증샷"],
     privacy: "사진은 서버에 저장되지 않고 암호화된 지문만 보관해요.",
@@ -34,8 +34,13 @@ const L = {
     checking: "확인하는 중…",
     saveIos: "앨범에 저장",
     saveIosHint: "공유 창에서 ‘이미지 저장’을 누르면 사진 앨범에 들어갑니다.",
-    savedAndroid: "앨범에 저장했어요. (갤러리 › Download)",
-    savedApp: "사진 앱에 저장했어요.",
+    savedAndroid: "보이지 않는 워터마크를 추가해 앨범에 저장했어요. (갤러리 › Download)",
+    savedApp: "보이지 않는 워터마크를 추가해 사진 앱에 저장했어요.",
+    pickNote: "이 앱으로 촬영한 사진만 검증할 수 있습니다.\n검증할 사진을 선택하세요.",
+    pickChoose: "사진 선택",
+    pickRequest: "촬영 요청하기",
+    linkCopied: "설치 링크를 복사했어요. 원하는 곳에 붙여 넣어 보내 주세요.",
+    pickCancel: "취소",
     saveFail: "앨범에 저장하지 못했어요. 설정 › 위조방지 카메라에서 사진 추가 권한을 허용해 주세요.",
     camFail: "카메라를 열 수 없어요. 설정 › 위조방지 카메라에서 카메라 권한을 허용해 주세요.",
     close: "닫기",
@@ -78,7 +83,7 @@ const L = {
   en: {
     title: "NoFakeCam",
     tagline: "Prove your photo is real",
-    lead: "AI-made fake photos are on the rise.\nPhotos you take carry an invisible pattern, so you can instantly check if they were tampered with.",
+    lead: "AI-made fake photos are on the rise.\nPhotos taken with this app carry an invisible pattern, so you can instantly check if they were tampered with.",
     sampleBadge: "Watermark shown",
     uses: ["Resale", "Accidents", "Receipts", "Proof shots"],
     privacy: "Only an encrypted fingerprint is kept, never your photo.",
@@ -88,8 +93,13 @@ const L = {
     checking: "Checking…",
     saveIos: "Save to Photos",
     saveIosHint: "Tap “Save Image” in the share sheet to put it in your photo library.",
-    savedAndroid: "Saved to your gallery (Gallery › Download).",
-    savedApp: "Saved to Photos.",
+    savedAndroid: "Added an invisible watermark and saved to your gallery (Gallery › Download).",
+    savedApp: "Added an invisible watermark and saved to Photos.",
+    pickNote: "Only photos taken with this app can be verified.\nChoose a photo to verify.",
+    pickChoose: "Choose photo",
+    pickRequest: "Request a photo",
+    linkCopied: "Install link copied. Paste it wherever you like.",
+    pickCancel: "Cancel",
     saveFail: "Couldn't save to Photos. Allow adding photos in Settings › NoFakeCam.",
     camFail: "Couldn't open the camera. Allow camera access in Settings › NoFakeCam.",
     close: "Close",
@@ -133,6 +143,8 @@ const L = {
 
 type Locale = keyof typeof L;
 
+/** App Store page; "Request a photo" shares this link so the other person can install the app. */
+const APP_STORE_URL = "https://apps.apple.com/app/id6840840421";
 const SAMPLE_URL = "/sample.jpg"; // our own doorstep photo, watermarked by this app (sent-copy JPEG)
 // The sample's photo id; its fingerprint ships with the app (public/sample.fp), so the sample checks offline.
 const SAMPLE_ID = "5a3c1e9f0b7d2468";
@@ -234,6 +246,7 @@ export default function WatermarkCamera() {
   const [view, setView] = useState<View>({ kind: "home" });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pickNote, setPickNote] = useState(false); // "only this app's photos" note shown before the picker
   const cameraRef = useRef<HTMLInputElement>(null);
 
   const viewUrl = view.kind === "shot" ? view.shot.url : view.kind === "check" ? view.url : null;
@@ -408,24 +421,57 @@ export default function WatermarkCamera() {
       }}
     />
   );
+  /** "Request a photo": the system share sheet with the App Store link, so it can go out by any app. */
+  const shareInstallLink = async () => {
+    setPickNote(false);
+    try {
+      if (navigator.share) {
+        await navigator.share({ url: APP_STORE_URL });
+        return;
+      }
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return; // closed the sheet
+    }
+    try {
+      await navigator.clipboard.writeText(APP_STORE_URL);
+      setError(null);
+      alert(t.linkCopied);
+    } catch {
+      window.open(APP_STORE_URL, "_blank");
+    }
+  };
+
+  /** Opens the note first; the photo picker opens from the note's button. */
   const checkButton = (label: string, cls: string) => (
-    <label
-      className={`${cls} cursor-pointer gap-1.5`}
-      onClick={(e) => {
-        // The web picker always offers "Take Photo" on iOS; the app opens the photo library straight away.
-        if (!isNative()) return;
-        e.preventDefault();
+    <button
+      onClick={() => {
         setError(null);
-        pickForCheck()
-          .then((f) => f && runCheck(f))
-          .catch(() => setError(t.loadFail));
+        setPickNote(true);
       }}
+      className={`${cls} gap-1.5`}
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-4-4" />
       </svg>
       {label}
+    </button>
+  );
+  // A <label> around the file input, so on the web the tap itself opens the picker (browsers need a user tap).
+  const pickButton = (
+    <label
+      className={`${primary} cursor-pointer`}
+      onClick={(e) => {
+        setPickNote(false);
+        // The web picker always offers "Take Photo" on iOS; the app opens the photo library straight away.
+        if (!isNative()) return;
+        e.preventDefault();
+        pickForCheck()
+          .then((f) => f && runCheck(f))
+          .catch(() => setError(t.loadFail));
+      }}
+    >
+      {t.pickChoose}
       <input
         type="file"
         accept="image/*"
@@ -568,13 +614,36 @@ export default function WatermarkCamera() {
         </div>
       )}
 
-      {/* Floats over the screen instead of taking space, so nothing above it changes size while it shows. */}
-      {busy && (
+      {/* Floats over the screen instead of taking space, so nothing above it changes size while it shows.
+          Not on the camera screen, which shows its own message in the middle. */}
+      {busy && view.kind !== "camera" && (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-20 flex justify-center">
           <p className="animate-pulse rounded-full bg-slate-900/85 px-4 py-2 text-sm font-bold text-white shadow-lg">{busy}</p>
         </div>
       )}
       {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
+
+      {pickNote && (
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-slate-900/40 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]" onClick={() => setPickNote(false)}>
+          <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <p className="whitespace-pre-line text-center text-[15px] leading-relaxed font-bold text-slate-800">{t.pickNote}</p>
+            <div className="mt-5 grid gap-2">
+              {pickButton}
+              {/* Opens the system share sheet with the install link (copies it where sharing isn't available). */}
+              <button onClick={shareInstallLink} className={`${primary} gap-1.5`}>
+                <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M12 3v12M7 8l5-5 5 5" />
+                  <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+                </svg>
+                {t.pickRequest}
+              </button>
+              <button onClick={() => setPickNote(false)} className={ghost}>
+                {t.pickCancel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
