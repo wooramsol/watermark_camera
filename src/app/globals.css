@@ -18,3 +18,8 @@ html.camera-on,
 html.camera-on body {
   background: transparent !important;
 }
+
+/* The status-bar cover would hide the top of the native camera preview. */
+html.camera-on .status-cover {
+  display: none;
+}

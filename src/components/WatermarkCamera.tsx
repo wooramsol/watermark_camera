@@ -23,9 +23,10 @@ const FRESH_MS = 10 * 60 * 1000; // a photo straight from the camera has a just-
 const L = {
   ko: {
     title: "위조방지 카메라",
-    tagline: "AI 조작 걱정 없는 진짜 사진 인증",
     lead: "AI로 만든 가짜 사진이 늘고 있어요.\n이 앱으로 촬영한 사진은 눈에 보이지 않는 고유 패턴이 새겨져, 조작된 사진인지 바로 확인할 수 있습니다.",
     sampleBadge: "워터마크 표시",
+    sampleTime: "촬영시각: 2026-11-02 12:25:05",
+    usesTitle: "이럴 때 이 앱으로 찍어 달라고 하세요",
     uses: ["중고거래", "현장사고", "영수증", "인증샷"],
     privacy: "사진은 서버에 저장되지 않고 암호화된 지문만 보관해요.",
     shoot: "촬영하기",
@@ -82,9 +83,10 @@ const L = {
   },
   en: {
     title: "NoFakeCam",
-    tagline: "Prove your photo is real",
-    lead: "AI-made fake photos are on the rise.\nPhotos taken with this app carry an invisible pattern, so you can instantly check if they were tampered with.",
+    lead: "AI-made fake photos are on the rise.\nPhotos taken with this app carry an invisible pattern that instantly reveals any tampering.",
     sampleBadge: "Watermark shown",
+    sampleTime: "Taken: 2026-11-02 12:25:05",
+    usesTitle: "Ask them to shoot with this app for",
     uses: ["Resale", "Accidents", "Receipts", "Proof shots"],
     privacy: "Only an encrypted fingerprint is kept, never your photo.",
     shoot: "Take photo",
@@ -399,8 +401,8 @@ export default function WatermarkCamera() {
     d.toLocaleString(locale === "ko" ? "ko-KR" : "en-US", { dateStyle: "medium", timeStyle: "short" });
 
   const btn = "flex w-full items-center justify-center rounded-2xl px-4 font-bold transition active:scale-[0.98]";
-  const primary = `${btn} bg-slate-900 py-4 text-base text-white`;
-  const ghost = `${btn} border border-slate-300 bg-white py-3.5 text-sm text-slate-700`;
+  const primary = `${btn} border border-slate-900 bg-slate-900 py-4 text-base text-white`;
+  const ghost = `${btn} border border-slate-300 bg-white py-4 text-base text-slate-700`;
 
   const cameraInput = (
     <input
@@ -454,7 +456,7 @@ export default function WatermarkCamera() {
   // A <label> around the file input, so on the web the tap itself opens the picker (browsers need a user tap).
   const pickButton = (
     <label
-      className={`${primary} cursor-pointer`}
+      className={`${primary} cursor-pointer gap-1.5`}
       onClick={(e) => {
         setPickNote(false);
         // The web picker always offers "Take Photo" on iOS; the app opens the photo library straight away.
@@ -465,6 +467,11 @@ export default function WatermarkCamera() {
           .catch(() => setError(t.loadFail));
       }}
     >
+      <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <circle cx="9" cy="10" r="2" />
+        <path d="m21 16-5-5-9 9" />
+      </svg>
       {t.pickChoose}
       <input
         type="file"
@@ -480,7 +487,7 @@ export default function WatermarkCamera() {
 
   return (
     <section
-      className={`mx-auto flex max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-4 break-keep ${
+      className={`mx-auto flex max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-4 break-keep ${
         // After a shot and on the verdict: photo + everything on one screen, no scrolling (until the user unfolds
         // the pattern comparison).
         view.kind === "shot" ? "h-dvh" : "min-h-dvh"
@@ -530,12 +537,23 @@ export default function WatermarkCamera() {
 
       {view.kind === "home" && (
         <>
-          <p className="mt-2 text-base font-bold text-slate-800">{t.tagline}</p>
-          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-600">{t.lead}</p>
+          {/* Both languages share one cell so the block keeps its height (and the photo its size) on a language switch. */}
+          <div className="mt-3 grid">
+            {(["ko", "en"] as const).map((l) => (
+              <p
+                key={l}
+                aria-hidden={l !== locale}
+                className={`[grid-area:1/1] whitespace-pre-line text-base leading-relaxed font-medium text-slate-700 ${l === locale ? "" : "invisible"}`}
+              >
+                {L[l].lead}
+              </p>
+            ))}
+          </div>
           {/* One row of tags that stretch to fill the width. The row is one tag high and clips anything that wraps,
               so a tag that doesn't fit is left out whole (never cut off), and the photo below keeps its size. */}
-          <ul className="mt-4 flex h-[30px] flex-wrap gap-x-1.5 gap-y-8 overflow-hidden">
-            {t.uses.map((u, i) => (
+          <p className="mt-4 text-[15px] font-bold text-slate-900">{t.usesTitle}</p>
+          <ul className="mt-1.5 flex h-[30px] flex-wrap gap-x-1.5 gap-y-8 overflow-hidden">
+            {t.uses.map((u) => (
               <li
                 key={u}
                 className={`flex h-[30px] flex-auto items-center justify-center rounded-full border px-3 text-[13px] font-bold whitespace-nowrap border-slate-900 bg-slate-900 text-white`}
@@ -546,7 +564,7 @@ export default function WatermarkCamera() {
           </ul>
           {/* Just a picture (not tappable). Grows into the space left above the bottom buttons. */}
           <div className="mt-2.5 flex min-h-56 w-full flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <SamplePreview badge={t.sampleBadge} />
+            <SamplePreview badge={t.sampleBadge} time={t.sampleTime} />
           </div>
           {/* Quiet one-liner; tapping it opens the privacy policy. */}
           <Link href="/privacy" className="mt-2.5 flex items-center justify-center gap-1 text-[11px] text-slate-400">
@@ -557,8 +575,8 @@ export default function WatermarkCamera() {
             <span className="truncate">{t.privacy}</span>
           </Link>
           {/* Pinned to the bottom so the shutter is on the first screen even on small phones. */}
-          <div className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2.5 bg-slate-50/95 px-5 pt-3 pb-4 backdrop-blur">
-            {checkButton(t.check, `${ghost} py-4 text-base ${busy ? "pointer-events-none opacity-40" : ""}`)}
+          <div className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2.5 bg-slate-50/95 px-5 pt-3 pb-1 backdrop-blur">
+            {checkButton(t.check, `${btn} border border-slate-300 bg-white py-4 text-base text-slate-700 ${busy ? "pointer-events-none opacity-40" : ""}`)}
             <button onClick={openCamera} disabled={!!busy} className={`${primary} gap-1.5`}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
                 <path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" />
@@ -620,18 +638,18 @@ export default function WatermarkCamera() {
       {pickNote && (
         <div className="fixed inset-0 z-30 flex items-end justify-center bg-slate-900/40 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]" onClick={() => setPickNote(false)}>
           <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <p className="whitespace-pre-line text-center text-[15px] leading-relaxed font-bold text-slate-800">{t.pickNote}</p>
+            <p className="whitespace-pre-line text-center text-[15px] leading-relaxed font-bold text-balance text-slate-800">{t.pickNote}</p>
             <div className="mt-5 grid gap-2">
               {pickButton}
               {/* Opens the system share sheet with the install link (copies it where sharing isn't available). */}
               <button onClick={shareInstallLink} className={`${primary} gap-1.5`}>
-                <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M12 3v12M7 8l5-5 5 5" />
                   <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
                 </svg>
                 {t.pickRequest}
               </button>
-              <button onClick={() => setPickNote(false)} className={ghost}>
+              <button onClick={() => setPickNote(false)} className={`${btn} border border-slate-300 bg-white py-4 text-base text-slate-700`}>
                 {t.pickCancel}
               </button>
             </div>
@@ -947,16 +965,17 @@ const SAMPLE_EDIT = {
   ],
 };
 
-function SamplePreview({ badge }: { badge: string }) {
+function SamplePreview({ badge, time }: { badge: string; time: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const lineRef = useRef<HTMLSpanElement>(null);
+  const layerRef = useRef<HTMLSpanElement>(null);
   // Driven from JS, not CSS: iOS Safari doesn't always repaint a CSS-animated clip-path on a canvas.
   useEffect(() => {
     let raf = 0;
     const tick = (now: number) => {
       const p = revealAt((now % 6000) / 6000);
       const clip = `inset(0 ${(1 - p) * 100}% 0 0)`;
-      const c = ref.current;
+      const c = layerRef.current;
       const line = lineRef.current;
       if (c) {
         c.style.clipPath = clip;
@@ -1043,11 +1062,13 @@ function SamplePreview({ badge }: { badge: string }) {
     <span className="relative block w-full flex-1 bg-slate-100">
       {/* eslint-disable-next-line @next/next/no-img-element -- small static sample, no optimisation needed */}
       <img src={SAMPLE_URL} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      <canvas
-        ref={ref}
-        style={{ clipPath: "inset(0 100% 0 0)" }}
-        className="pointer-events-none absolute inset-0 h-full w-full"
-      />
+      {/* Pattern and capture time are what verifying reveals, so both are swept in together. */}
+      <span ref={layerRef} style={{ clipPath: "inset(0 100% 0 0)" }} className="pointer-events-none absolute inset-0">
+        <canvas ref={ref} className="absolute inset-0 h-full w-full" />
+        <span className="absolute right-2.5 bottom-2.5 rounded-md bg-black/55 px-2 py-1 text-[11px] font-semibold text-white tabular-nums">
+          {time}
+        </span>
+      </span>
       <span
         ref={lineRef}
         style={{ left: 0, opacity: 0 }}

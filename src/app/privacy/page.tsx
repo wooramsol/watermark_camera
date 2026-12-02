@@ -23,8 +23,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default function Privacy() {
   return (
     <main className="mx-auto max-w-2xl px-5 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-16 break-keep">
-      <Link href="/" className="text-sm font-bold text-emerald-700">
-        ← NoFakeCam
+      <Link href="/" className="-ml-2 inline-flex items-center gap-0.5 rounded-full py-1 pr-2 pl-1 text-sm font-bold text-slate-900 active:bg-slate-200">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+        NoFakeCam
       </Link>
 
       <h1 className="mt-4 text-2xl font-black tracking-tight">개인정보 처리방침</h1>
