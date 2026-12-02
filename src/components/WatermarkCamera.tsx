@@ -149,12 +149,6 @@ const SAMPLE_URL = "/sample.jpg"; // our own doorstep photo, watermarked by this
 // The sample's photo id; its fingerprint ships with the app (public/sample.fp), so the sample checks offline.
 const SAMPLE_ID = "5a3c1e9f0b7d2468";
 
-const USE_STYLE = [
-  "border-sky-200 bg-sky-100 text-sky-800",
-  "border-amber-200 bg-amber-100 text-amber-800",
-  "border-emerald-200 bg-emerald-100 text-emerald-800",
-  "border-violet-200 bg-violet-100 text-violet-800",
-];
 const noop = () => () => {};
 /** Browser language on the client, Korean on the server (so hydration matches the server HTML first). */
 const browserLocale = (): Locale => (navigator.language.toLowerCase().startsWith("ko") ? "ko" : "en");
@@ -544,7 +538,7 @@ export default function WatermarkCamera() {
             {t.uses.map((u, i) => (
               <li
                 key={u}
-                className={`flex h-[30px] flex-auto items-center justify-center rounded-full border px-3 text-[13px] font-bold whitespace-nowrap ${USE_STYLE[i % USE_STYLE.length]}`}
+                className={`flex h-[30px] flex-auto items-center justify-center rounded-full border px-3 text-[13px] font-bold whitespace-nowrap border-slate-900 bg-slate-900 text-white`}
               >
                 {u}
               </li>
@@ -922,6 +916,37 @@ function revealAt(t: number) {
   return 0;
 }
 
+/** Sample photo size, and the part a later edit would change (the white bag), in 48×64 blocks of the photo. */
+const SAMPLE_W = 1125;
+const SAMPLE_H = 1500;
+const SAMPLE_EDIT = {
+  cols: 48,
+  rows: 64,
+  col0: 9,
+  row0: 24,
+  mask: [
+    ".......#######....",
+    "......########....",
+    ".....#########....",
+    ".....#########....",
+    "....##########....",
+    "....###########...",
+    "....###########...",
+    "...##############.",
+    "...##############.",
+    "..################",
+    ".#################",
+    ".#################",
+    ".#################",
+    ".#################",
+    ".#################",
+    "##################",
+    ".#################",
+    "..###############.",
+    "......#########...",
+  ],
+};
+
 function SamplePreview({ badge }: { badge: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const lineRef = useRef<HTMLSpanElement>(null);
@@ -951,18 +976,63 @@ function SamplePreview({ badge }: { badge: string }) {
     if (!c) return;
     const N = TILE_CELLS;
     const cells = tileCells();
-    const cell = 6; // canvas px per cell
-    const tilesX = 4;
-    // The card's height follows the screen, so the canvas takes the card's shape (square cells).
+    // Drawn at the real geometry: a tile is 1/8 of the photo's long side, a cell 1/32 of a tile. The canvas
+    // covers the card, and the photo is object-cover'd into it, so everything is mapped through that crop.
     const draw = () => {
-      const aspect = c.clientWidth ? c.clientHeight / c.clientWidth : 2 / 3;
-      c.width = N * cell * tilesX;
-      c.height = Math.round(c.width * aspect);
+      const cw = c.clientWidth || 300;
+      const chh = c.clientHeight || 400;
+      const scale = Math.min(3, window.devicePixelRatio || 1);
+      c.width = Math.round(cw * scale);
+      c.height = Math.round(chh * scale);
       const g = c.getContext("2d")!;
-      g.fillStyle = "rgba(16,185,129,0.62)";
-      for (let y = 0; y * cell < c.height; y++)
-        for (let x = 0; x * cell < c.width; x++)
-          if (cells[(y % N) * N + (x % N)] > 0) g.fillRect(x * cell, y * cell, cell, cell);
+      g.clearRect(0, 0, c.width, c.height);
+      // object-cover of a 3:4 photo
+      const k = Math.max(c.width / SAMPLE_W, c.height / SAMPLE_H);
+      const ox = (c.width - SAMPLE_W * k) / 2;
+      const oy = (c.height - SAMPLE_H * k) / 2;
+      const tile = (SAMPLE_H / 8) * k;
+      const cell = tile / N;
+      // App pattern
+      g.fillStyle = "rgba(16,185,129,0.25)";
+      for (let y = 0; oy + y * cell < c.height; y++) {
+        const Y = oy + y * cell;
+        if (Y + cell < 0) continue;
+        for (let x = 0; ox + x * cell < c.width; x++) {
+          const X = ox + x * cell;
+          if (X + cell < 0) continue;
+          if (cells[(y % N) * N + (x % N)] > 0) g.fillRect(X, Y, cell + 0.3, cell + 0.3);
+        }
+      }
+      // Tile grid
+      g.strokeStyle = "rgba(16,185,129,0.8)";
+      g.lineWidth = Math.max(1, scale);
+      g.beginPath();
+      for (let X = ox; X <= c.width; X += tile) {
+        g.moveTo(X, 0);
+        g.lineTo(X, c.height);
+      }
+      for (let Y = oy; Y <= c.height; Y += tile) {
+        g.moveTo(0, Y);
+        g.lineTo(c.width, Y);
+      }
+      g.stroke();
+      // Edited area (where the white bag is), drawn like the verify screen
+      const bw = (SAMPLE_W / SAMPLE_EDIT.cols) * k;
+      const bh = (SAMPLE_H / SAMPLE_EDIT.rows) * k;
+      const blocks: [number, number][] = [];
+      SAMPLE_EDIT.mask.forEach((row, r) =>
+        [...row].forEach((ch, col) => {
+          if (ch !== "#") return;
+          const X = ox + (SAMPLE_EDIT.col0 + col) * bw;
+          const Y = oy + (SAMPLE_EDIT.row0 + r) * bh;
+          blocks.push([X, Y]);
+        }),
+      );
+      g.fillStyle = "rgba(225,29,72,0.5)";
+      for (const [X, Y] of blocks) g.fillRect(X, Y, bw + 0.5, bh + 0.5);
+      g.strokeStyle = "rgba(225,29,72,0.95)";
+      g.lineWidth = Math.max(1, scale * 0.6);
+      for (const [X, Y] of blocks) g.strokeRect(X, Y, bw, bh);
     };
     draw();
     const ro = new ResizeObserver(draw);
