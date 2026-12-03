@@ -183,8 +183,14 @@ const isNative = () => Capacitor.isNativePlatform();
 
 /** AdMob "home_banner" unit (the App ID lives in Info.plist). */
 const AD_BANNER_ID = "ca-app-pub-8103496536311258/7814623712";
+/**
+ * The developer's own phones: they get Google test ads, so looking at the app never counts as invalid traffic.
+ * The id is the hash the Google Mobile Ads SDK logs on that phone ("To get test ads on this device…"); it can change
+ * after the app is deleted and reinstalled.
+ */
+const AD_TEST_DEVICES = ["9e187d7908e0d58b9f380e0e9d2fdb4a"]; // iPhone 13
 let adInit: Promise<void> | null = null;
-const adReady = () => (adInit ??= AdMob.initialize());
+const adReady = () => (adInit ??= AdMob.initialize({ testingDevices: AD_TEST_DEVICES, initializeForTesting: true }));
 let adShown = false; // module-level: survives the home screen unmounting for the privacy page
 
 /**
