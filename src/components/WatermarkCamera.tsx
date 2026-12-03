@@ -181,8 +181,8 @@ const isAndroid = () => /android/i.test(navigator.userAgent);
 /** True inside the iOS/Android app (Capacitor), false on the web. Server render assumes web. */
 const isNative = () => Capacitor.isNativePlatform();
 
-/** AdMob banner unit. Google's test unit until the real one exists (the App ID lives in Info.plist). */
-const AD_BANNER_ID = "ca-app-pub-3940256099942544/2934735716";
+/** AdMob "home_banner" unit (the App ID lives in Info.plist). */
+const AD_BANNER_ID = "ca-app-pub-8103496536311258/7814623712";
 let adInit: Promise<void> | null = null;
 const adReady = () => (adInit ??= AdMob.initialize());
 let adShown = false; // module-level: survives the home screen unmounting for the privacy page

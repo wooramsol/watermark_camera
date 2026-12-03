@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   description: "NoFakeCam 위조방지 카메라의 개인정보 처리방침",
 };
 
-const UPDATED = "2026년 11월 30일";
-const UPDATED_EN = "November 30, 2026";
+const UPDATED = "2026년 12월 3일";
+const UPDATED_EN = "December 3, 2026";
 /** Where users can reach the developer. Empty: the contact line is left out. */
 const CONTACT = "112__@naver.com";
 
@@ -34,8 +34,8 @@ export default function Privacy() {
       <p className="mt-1 text-xs text-slate-500">시행일: {UPDATED}</p>
       <p className="mt-4 text-sm leading-relaxed text-slate-700">
         NoFakeCam(위조방지 카메라, 이하 “앱”)은 사진이 촬영 후 수정되지 않았는지 확인할 수 있게 해 주는 카메라입니다. 앱은
-        회원가입이 없고, 이름·연락처·위치·기기 식별자 같은 개인정보를 수집하지 않습니다. 아래는 앱이 다루는 정보와 그
-        방식입니다.
+        회원가입이 없고, 운영자는 이름·연락처·위치 같은 개인정보를 수집하지 않습니다. 다만 앱(iOS) 첫 화면의 광고는 Google이
+        제공하며, Google이 광고를 위해 일부 기기 정보를 받습니다(4항). 아래는 앱이 다루는 정보와 그 방식입니다.
       </p>
 
       <Section title="1. 사진">
@@ -76,7 +76,31 @@ export default function Privacy() {
         </ul>
       </Section>
 
-      <Section title="4. 외부 서비스">
+      <Section title="4. 광고 (Google AdMob)">
+        <p>
+          앱(iOS)의 첫 화면 아래에는 Google AdMob 배너 광고가 표시됩니다. 촬영 화면, 검증 결과 화면과 웹사이트에는 광고가 없습니다.
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            광고는 <b>맞춤형이 아닌 광고</b>로만 요청합니다. 앱은 다른 앱·웹사이트에서의 활동을 추적하지 않으며, 광고 식별자(IDFA)
+            사용 허락을 요청하지 않습니다.
+          </li>
+          <li>
+            광고를 보여 주는 과정에서 Google(미국 Google LLC)이 IP 주소, 기기 종류·운영체제, 앱 내 광고 노출·클릭 정보 등을 받아
+            광고 전송, 횟수 제한, 부정 클릭 방지, 광고 성과 측정에 사용할 수 있습니다.
+          </li>
+          <li>사진, 지문, 검증 결과는 Google에 전달되지 않습니다.</li>
+        </ul>
+        <p>
+          Google이 정보를 다루는 방식은{" "}
+          <a href="https://policies.google.com/technologies/partner-sites?hl=ko" className="font-bold text-emerald-700 underline underline-offset-2">
+            Google 파트너 사이트·앱의 정보 사용 방식
+          </a>
+          에서 볼 수 있습니다.
+        </p>
+      </Section>
+
+      <Section title="5. 외부 서비스">
         <ul className="list-disc space-y-1 pl-5">
           <li>
             Vercel(미국 Vercel Inc.): 지문 서버와 웹사이트를 운영합니다. 지문은 Vercel Blob 저장소(서울 리전)에 보관됩니다.
@@ -84,14 +108,14 @@ export default function Privacy() {
           </li>
           <li>jsDelivr: 글꼴 파일을 내려받는 데 사용하며, 이 과정에서 IP 주소가 전달될 수 있습니다.</li>
         </ul>
-        <p>광고, 분석 도구, 추적 기술은 사용하지 않으며, 정보를 판매하거나 제3자에게 제공하지 않습니다.</p>
+        <p>위 광고(4항) 외에 분석 도구나 추적 기술은 사용하지 않으며, 정보를 판매하지 않습니다.</p>
       </Section>
 
-      <Section title="5. 아동">
-        <p>앱은 개인정보를 수집하지 않으며, 만 14세 미만 아동의 정보를 따로 수집하지 않습니다.</p>
+      <Section title="6. 아동">
+        <p>앱은 만 14세 미만 아동을 대상으로 하지 않으며, 아동의 정보를 따로 수집하지 않습니다.</p>
       </Section>
 
-      <Section title="6. 변경">
+      <Section title="7. 변경">
         <p>이 방침이 바뀌면 이 페이지에 시행일과 함께 알립니다.</p>
         {CONTACT && (
           <p>
@@ -107,8 +131,8 @@ export default function Privacy() {
         <p className="mt-1 text-xs text-slate-500">Effective {UPDATED_EN}</p>
         <p className="mt-4 text-sm leading-relaxed text-slate-700">
           NoFakeCam (“the app”) is a camera that lets anyone check that a photo hasn’t been edited since it was taken. There are
-          no accounts, and the app doesn’t collect personal information such as names, contact details, location or device
-          identifiers.
+          no accounts, and we don’t collect personal information such as names, contact details or location. The banner ad on
+          the iOS app’s home screen is served by Google, which receives some device information to show it (section 4).
         </p>
 
         <Section title="1. Photos">
@@ -147,7 +171,32 @@ export default function Privacy() {
           </ul>
         </Section>
 
-        <Section title="4. Third parties">
+        <Section title="4. Ads (Google AdMob)">
+          <p>
+            The iOS app shows a Google AdMob banner at the bottom of its home screen. There are no ads on the camera or result
+            screens, or on the website.
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>
+              Only <b>non-personalized ads</b> are requested. The app doesn’t track you across other apps or websites and doesn’t
+              ask for access to the advertising identifier (IDFA).
+            </li>
+            <li>
+              To show ads, Google (Google LLC, USA) may receive your IP address, device type and OS, and ad impressions and
+              clicks, and use them to deliver ads, cap frequency, prevent fraud and measure ad performance.
+            </li>
+            <li>Photos, fingerprints and verification results are never shared with Google.</li>
+          </ul>
+          <p>
+            See{" "}
+            <a href="https://policies.google.com/technologies/partner-sites" className="font-bold text-emerald-700 underline underline-offset-2">
+              how Google uses information from apps that use its services
+            </a>
+            .
+          </p>
+        </Section>
+
+        <Section title="5. Third parties">
           <ul className="list-disc space-y-1 pl-5">
             <li>
               Vercel (Vercel Inc., USA) runs the fingerprint server and the website; fingerprints are kept in Vercel Blob storage
@@ -155,14 +204,14 @@ export default function Privacy() {
             </li>
             <li>jsDelivr serves the font files and may receive your IP address.</li>
           </ul>
-          <p>No ads, analytics or tracking. We don’t sell or share any information.</p>
+          <p>Apart from the ads above, no analytics or tracking. We don’t sell any information.</p>
         </Section>
 
-        <Section title="5. Children">
-          <p>The app collects no personal information, including from children.</p>
+        <Section title="6. Children">
+          <p>The app isn’t directed at children and doesn’t knowingly collect information from them.</p>
         </Section>
 
-        <Section title="6. Changes">
+        <Section title="7. Changes">
           <p>Changes to this policy will be posted on this page with a new effective date.</p>
           {CONTACT && (
             <p>
