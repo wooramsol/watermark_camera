@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Capacitor, registerPlugin } from "@capacitor/core";
+import { AdMob, BannerAdPluginEvents, BannerAdPosition, BannerAdSize } from "@capacitor-community/admob";
 import {
   MIN_PIXELS,
   TILE_CELLS,
@@ -145,8 +146,12 @@ const L = {
 
 type Locale = keyof typeof L;
 
-/** App Store page; "Request a photo" shares this link so the other person can install the app. */
-const APP_STORE_URL = "https://apps.apple.com/app/id6840840421";
+/**
+ * App Store page; "Request a photo" shares this link so the other person can install the app. Without a country
+ * code, link previews (iMessage, KakaoTalk) show the US store's English name, so Korean users share the /kr/ page.
+ * The App Store app still opens each person's own store.
+ */
+const appStoreUrl = (l: Locale) => `https://apps.apple.com/${l === "ko" ? "kr/" : ""}app/id6840840421`;
 const SAMPLE_URL = "/sample.jpg"; // our own doorstep photo, watermarked by this app (sent-copy JPEG)
 // The sample's photo id; its fingerprint ships with the app (public/sample.fp), so the sample checks offline.
 const SAMPLE_ID = "5a3c1e9f0b7d2468";
@@ -175,6 +180,44 @@ type View =
 const isAndroid = () => /android/i.test(navigator.userAgent);
 /** True inside the iOS/Android app (Capacitor), false on the web. Server render assumes web. */
 const isNative = () => Capacitor.isNativePlatform();
+
+/** AdMob banner unit. Google's test unit until the real one exists (the App ID lives in Info.plist). */
+const AD_BANNER_ID = "ca-app-pub-3940256099942544/2934735716";
+let adInit: Promise<void> | null = null;
+const adReady = () => (adInit ??= AdMob.initialize());
+let adShown = false; // module-level: survives the home screen unmounting for the privacy page
+
+/**
+ * Home-screen banner (native app only). Shown on home, hidden on every other screen so it never covers the camera
+ * or a verdict. Returns the banner height so the home layout can keep its buttons above it.
+ */
+function useHomeBanner(onHome: boolean) {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (!isNative()) return;
+    const sub = AdMob.addListener(BannerAdPluginEvents.SizeChanged, (s) => setHeight(s.height));
+    return () => void sub.then((h) => h.remove());
+  }, []);
+  useEffect(() => {
+    if (!isNative()) return;
+    (async () => {
+      await adReady();
+      if (!onHome) return AdMob.hideBanner();
+      if (adShown) return AdMob.resumeBanner();
+      adShown = true;
+      // Non-personalized ads: no tracking, so no App Tracking Transparency prompt.
+      await AdMob.showBanner({
+        adId: AD_BANNER_ID,
+        adSize: BannerAdSize.ADAPTIVE_BANNER,
+        position: BannerAdPosition.BOTTOM_CENTER,
+        npa: true,
+      });
+    })().catch(() => {});
+  }, [onHome]);
+  // Leaving for another page (privacy policy) hides it too.
+  useEffect(() => () => void (isNative() && adShown && AdMob.hideBanner().catch(() => {})), []);
+  return onHome ? height : 0;
+}
 
 const blobToDataUrl = (b: Blob) =>
   new Promise<string>((res, rej) => {
@@ -244,6 +287,7 @@ export default function WatermarkCamera() {
   const [error, setError] = useState<string | null>(null);
   const [pickNote, setPickNote] = useState(false); // "only this app's photos" note shown before the picker
   const cameraRef = useRef<HTMLInputElement>(null);
+  const adH = useHomeBanner(view.kind === "home");
 
   const viewUrl = view.kind === "shot" ? view.shot.url : view.kind === "check" ? view.url : null;
   // Each screen starts at the top (the sample is tapped from further down the home screen).
@@ -422,18 +466,18 @@ export default function WatermarkCamera() {
     setPickNote(false);
     try {
       if (navigator.share) {
-        await navigator.share({ url: APP_STORE_URL });
+        await navigator.share({ url: appStoreUrl(locale) });
         return;
       }
     } catch (e) {
       if ((e as Error).name === "AbortError") return; // closed the sheet
     }
     try {
-      await navigator.clipboard.writeText(APP_STORE_URL);
+      await navigator.clipboard.writeText(appStoreUrl(locale));
       setError(null);
       alert(t.linkCopied);
     } catch {
-      window.open(APP_STORE_URL, "_blank");
+      window.open(appStoreUrl(locale), "_blank");
     }
   };
 
@@ -492,6 +536,8 @@ export default function WatermarkCamera() {
         // the pattern comparison).
         view.kind === "shot" ? "h-dvh" : "min-h-dvh"
       }`}
+      // The banner sits on the safe-area bottom edge, so content stops above banner + home indicator.
+      style={adH ? { paddingBottom: `calc(1rem + ${adH}px + env(safe-area-inset-bottom))` } : undefined}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-1">
@@ -575,7 +621,9 @@ export default function WatermarkCamera() {
             <span className="truncate">{t.privacy}</span>
           </Link>
           {/* Pinned to the bottom so the shutter is on the first screen even on small phones. */}
-          <div className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2.5 bg-slate-50/95 px-5 pt-3 pb-1 backdrop-blur">
+          <div
+            style={adH ? { bottom: `calc(${adH}px + env(safe-area-inset-bottom))` } : undefined}
+            className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2.5 bg-slate-50/95 px-5 pt-3 pb-1 backdrop-blur">
             {checkButton(t.check, `${btn} border border-slate-300 bg-white py-4 text-base text-slate-700 ${busy ? "pointer-events-none opacity-40" : ""}`)}
             <button onClick={openCamera} disabled={!!busy} className={`${primary} gap-1.5`}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
@@ -585,6 +633,10 @@ export default function WatermarkCamera() {
               {t.shoot}
             </button>
           </div>
+          {/* Fills the home-indicator strip under the native banner so scrolled content doesn't show through. */}
+          {adH > 0 && (
+            <div aria-hidden className="fixed inset-x-0 bottom-0 z-20 h-[env(safe-area-inset-bottom)] bg-slate-50" />
+          )}
         </>
       )}
 

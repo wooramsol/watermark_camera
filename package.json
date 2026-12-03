@@ -11,6 +11,7 @@
     "cap:sync": "next build && cap sync"
   },
   "dependencies": {
+    "@capacitor-community/admob": "8.5.1",
     "@capacitor-community/camera-preview": "^8.0.2",
     "@capacitor-community/media": "^9.1.0",
     "@capacitor/core": "^8.6.3",
