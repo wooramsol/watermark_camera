@@ -174,7 +174,8 @@ type Remote =
 type View =
   | { kind: "home" }
   | { kind: "camera" }
-  | { kind: "shot"; shot: Shot }
+  | { kind: "inking"; url: string } // the photo just taken, while the watermark goes in
+  | { kind: "shot"; shot: Shot; from?: string } // from: the "inking" url it replaced, so the photo keeps its place
   | { kind: "check"; res: VerifyResult; remote: Remote | null; url: string; w: number; h: number };
 
 const isAndroid = () => /android/i.test(navigator.userAgent);
@@ -295,7 +296,7 @@ export default function WatermarkCamera() {
   const cameraRef = useRef<HTMLInputElement>(null);
   const adH = useHomeBanner(view.kind === "home");
 
-  const viewUrl = view.kind === "shot" ? view.shot.url : view.kind === "check" ? view.url : null;
+  const viewUrl = view.kind === "shot" ? view.shot.url : view.kind === "check" || view.kind === "inking" ? view.url : null;
   // Each screen starts at the top (the sample is tapped from further down the home screen).
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -355,11 +356,18 @@ export default function WatermarkCamera() {
 
   const process = async (src: Blob, when: Date) => {
     setBusy(t.working);
+    // Straight to the result screen with the photo under the pattern; the watermarked file then takes its place.
+    const ink = URL.createObjectURL(src);
+    setView({ kind: "inking", url: ink });
     await nextFrame();
     try {
       const shot = await watermark(src, when);
       await deliver(shot);
-      setView({ kind: "shot", shot });
+      // Decode first, so swapping the picture doesn't flash.
+      const im = new Image();
+      im.src = shot.url;
+      await im.decode().catch(() => {});
+      setView({ kind: "shot", shot, from: ink });
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : t.loadFail);
       setView({ kind: "home" });
@@ -540,16 +548,17 @@ export default function WatermarkCamera() {
       className={`mx-auto flex max-w-md flex-col px-5 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-4 break-keep ${
         // After a shot and on the verdict: photo + everything on one screen, no scrolling (until the user unfolds
         // the pattern comparison).
-        view.kind === "shot" ? "h-dvh" : "min-h-dvh"
+        view.kind === "shot" || view.kind === "inking" ? "h-dvh" : "min-h-dvh"
       }`}
       // The banner sits on the safe-area bottom edge, so content stops above banner + home indicator.
       style={adH ? { paddingBottom: `calc(1rem + ${adH}px + env(safe-area-inset-bottom))` } : undefined}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-1">
-          {(view.kind === "shot" || view.kind === "check") && (
+          {(view.kind === "shot" || view.kind === "check" || view.kind === "inking") && (
             <button
               onClick={() => setView({ kind: "home" })}
+              disabled={view.kind === "inking"}
               aria-label={t.home}
               className="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-900 active:bg-slate-200"
             >
@@ -646,33 +655,47 @@ export default function WatermarkCamera() {
         </>
       )}
 
-      {view.kind === "shot" && (
+      {(view.kind === "shot" || view.kind === "inking") && (
+        // One layout for both, so going from "adding the watermark" to the result moves nothing; only the picture
+        // is swapped and the pattern starts to fade.
         <div className="mt-4 flex min-h-0 flex-1 flex-col">
           {/* The photo shrinks to whatever height is left, so the buttons below always fit. */}
           <div className="relative min-h-0 flex-1">
-            {/* eslint-disable-next-line @next/next/no-img-element -- blob URL; plain <img> so long-press save works */}
-            <img
-              src={view.shot.url}
-              alt=""
-              className="absolute inset-0 m-auto max-h-full max-w-full rounded-2xl border border-slate-200 [-webkit-touch-callout:default]"
+            {/* Keyed by the capture: the same element from "adding" to the result, a fresh one for the next shot
+                (on the web, "Take another" starts the next one right from this screen). */}
+            <PatternPhoto
+              key={view.kind === "inking" ? view.url : (view.from ?? view.shot.url)}
+              url={view.kind === "shot" ? view.shot.url : view.url}
+              fade={view.kind === "shot"}
             />
+            {view.kind === "inking" && (
+              <p className="pointer-events-none absolute inset-0 m-auto h-fit w-fit rounded-full bg-slate-900/80 px-4 py-2 text-sm font-bold text-white shadow-lg">
+                {t.working}
+              </p>
+            )}
           </div>
-          {view.shot.saved ? (
-            <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-800">
-              ✓ {isNative() ? t.savedApp : isAndroid() ? t.savedAndroid : t.saveIosHint}
-            </p>
-          ) : (
-            <p className="mt-3 text-xs text-slate-500">{t.saveIosHint}</p>
-          )}
-          {view.shot.registered === false && <p className="mt-2 text-xs text-amber-700">{t.registerPending}</p>}
-          <div className="shrink-0 pt-3">
-            <div className="grid grid-cols-2 gap-2.5">
-              <button onClick={() => save(view.shot)} className={view.shot.saved ? ghost : primary}>
-                {view.shot.saved ? t.saveAgain : t.saveIos}
-              </button>
-              <button onClick={openCamera} className={view.shot.saved ? primary : ghost}>
-                {t.again}
-              </button>
+          {/* While inking, the same rows are kept (invisible) so nothing shifts when the result arrives. */}
+          <div className={view.kind === "inking" ? "invisible" : undefined}>
+            {(view.kind === "inking" ? isNative() || isAndroid() : view.shot.saved) ? (
+              <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-bold text-emerald-800">
+                ✓ {isNative() ? t.savedApp : isAndroid() ? t.savedAndroid : t.saveIosHint}
+              </p>
+            ) : (
+              <p className="mt-3 text-xs text-slate-500">{t.saveIosHint}</p>
+            )}
+            {view.kind === "shot" && view.shot.registered === false && <p className="mt-2 text-xs text-amber-700">{t.registerPending}</p>}
+            <div className="shrink-0 pt-3">
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  onClick={() => view.kind === "shot" && save(view.shot)}
+                  className={view.kind === "inking" || view.shot.saved ? ghost : primary}
+                >
+                  {view.kind === "inking" || view.shot.saved ? t.saveAgain : t.saveIos}
+                </button>
+                <button onClick={openCamera} className={view.kind === "inking" || view.shot.saved ? primary : ghost}>
+                  {t.again}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -686,7 +709,7 @@ export default function WatermarkCamera() {
 
       {/* Floats over the screen instead of taking space, so nothing above it changes size while it shows.
           Not on the camera screen, which shows its own message in the middle. */}
-      {busy && view.kind !== "camera" && (
+      {busy && view.kind !== "camera" && view.kind !== "inking" && (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-20 flex justify-center">
           <p className="animate-pulse rounded-full bg-slate-900/85 px-4 py-2 text-sm font-bold text-white shadow-lg">{busy}</p>
         </div>
@@ -976,6 +999,100 @@ function PatternCanvas({ cells }: { cells: Float32Array }) {
     c.getContext("2d")!.putImageData(img, 0, 0);
   }, [cells]);
   return <canvas ref={ref} className="mx-auto aspect-square w-full max-w-36 rounded-lg [image-rendering:pixelated]" />;
+}
+
+/**
+ * A photo with a pattern over it: held while the watermark goes in, then (`fade`) faded away on the result —
+ * the watermark "settling in". The pattern is decorative (not the app's real one), and it's removed once faded
+ * so long-press save works on the photo.
+ */
+function PatternPhoto({ url, fade = false }: { url: string; fade?: boolean }) {
+  const img = useRef<HTMLImageElement>(null);
+  const [box, setBox] = useState<{ l: number; t: number; w: number; h: number } | null>(null);
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const el = img.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.complete && el.naturalWidth) setBox({ l: el.offsetLeft, t: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+    };
+    measure();
+    el.addEventListener("load", measure);
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("load", measure);
+      ro.disconnect();
+    };
+  }, []);
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element -- blob URL; plain <img> so long-press save works */}
+      <img
+        ref={img}
+        src={url}
+        alt=""
+        className="absolute inset-0 m-auto max-h-full max-w-full rounded-2xl border border-slate-200 [-webkit-touch-callout:default]"
+      />
+      {box && !done && (
+        <span
+          className={`pointer-events-none absolute overflow-hidden rounded-2xl ${fade ? "imprint" : ""}`}
+          style={{ left: box.l, top: box.t, width: box.w, height: box.h }}
+          onAnimationEnd={() => setDone(true)}
+        >
+          <DecorPattern />
+        </span>
+      )}
+    </>
+  );
+}
+
+/** A decorative cell pattern in the app's style (fixed pseudo-random cells + tile grid), filling its parent. */
+const DECOR_CELLS = (() => {
+  let x = 0x2f6b9d13;
+  return Array.from({ length: TILE_CELLS * TILE_CELLS }, () => {
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    return (x >>> 0) % 2;
+  });
+})();
+function DecorPattern() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const draw = () => {
+      const s = Math.min(3, window.devicePixelRatio || 1);
+      c.width = Math.round((c.clientWidth || 1) * s);
+      c.height = Math.round((c.clientHeight || 1) * s);
+      const g = c.getContext("2d")!;
+      const N = TILE_CELLS;
+      const tile = Math.max(c.width, c.height) / 8;
+      const cell = tile / N;
+      g.clearRect(0, 0, c.width, c.height);
+      g.fillStyle = "rgba(16,185,129,0.34)";
+      for (let y = 0; y * cell < c.height; y++)
+        for (let x = 0; x * cell < c.width; x++) if (DECOR_CELLS[(y % N) * N + (x % N)]) g.fillRect(x * cell, y * cell, cell + 0.3, cell + 0.3);
+      g.strokeStyle = "rgba(16,185,129,0.9)";
+      g.lineWidth = s;
+      g.beginPath();
+      for (let X = 0; X <= c.width; X += tile) {
+        g.moveTo(X, 0);
+        g.lineTo(X, c.height);
+      }
+      for (let Y = 0; Y <= c.height; Y += tile) {
+        g.moveTo(0, Y);
+        g.lineTo(c.width, Y);
+      }
+      g.stroke();
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(c);
+    return () => ro.disconnect();
+  }, []);
+  return <canvas ref={ref} className="absolute inset-0 h-full w-full" />;
 }
 
 /**

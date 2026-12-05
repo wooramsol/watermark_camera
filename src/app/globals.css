@@ -23,3 +23,10 @@ html.camera-on body {
 html.camera-on .status-cover {
   display: none;
 }
+
+/* Result of a fresh shot: the pattern shown while it was added fades out, as if sinking in. */
+.imprint { animation: imprint 2.4s ease-in both; }
+@keyframes imprint { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .imprint { animation-duration: .6s; }
+}
