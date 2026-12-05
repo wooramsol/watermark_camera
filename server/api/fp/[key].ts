@@ -83,13 +83,15 @@ export const getStore = () => {
 
 /**
  * /api/fp/:key — sealed fingerprints by lookup key (64 hex chars).
- *   PUT  body = sealed fingerprint (≤ 64 KB) → 201, or 409 if the key is taken (entries can't be replaced, so a
+ *   PUT  body = sealed fingerprint (≤ 41 KB) → 201, or 409 if the key is taken (entries can't be replaced, so a
  *        stored fingerprint can't be swapped for that of an edited photo).
  *   GET  → 200 body, or 404.
  * The server can't read entries: they're encrypted with a key that only exists inside the photo.
  */
 
-const MAX = 64 * 1024;
+// Largest real entry: a square photo's fingerprint, 16 + 2·128² + 2·64² = 40 976 bytes before deflate (which can
+// only add a few bytes to it), plus a 12-byte IV and 16-byte tag. Anything bigger isn't a fingerprint.
+const MAX = 41 * 1024;
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, PUT, OPTIONS",
