@@ -717,7 +717,12 @@ export default function WatermarkCamera() {
       {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
 
       {pickNote && (
-        <div className="fixed inset-0 z-30 flex items-end justify-center bg-slate-900/40 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]" onClick={() => setPickNote(false)}>
+        <div
+          className="fixed inset-0 z-30 flex items-end justify-center bg-slate-900/40 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+          // The ad banner (native, drawn above the web view) would cover the bottom of the sheet: sit above it.
+          style={adH ? { paddingBottom: `calc(${adH}px + env(safe-area-inset-bottom) + 1rem)` } : undefined}
+          onClick={() => setPickNote(false)}
+        >
           <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <p className="whitespace-pre-line text-center text-[15px] leading-relaxed font-bold text-balance text-slate-800">{t.pickNote}</p>
             <div className="mt-5 grid gap-2">
