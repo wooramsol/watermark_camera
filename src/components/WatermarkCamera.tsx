@@ -27,7 +27,7 @@ const L = {
     lead: "AI로 만든 가짜 사진이 늘고 있어요.\n이 앱으로 촬영한 사진은 눈에 보이지 않는 고유 패턴이 새겨져, 조작된 사진인지 바로 확인할 수 있습니다.",
     sampleBadge: "워터마크 표시",
     sampleTime: "촬영시각: 2026-11-02 12:25:05",
-    usesTitle: "이럴 때 이 앱으로 찍어 달라고 하세요",
+    usesTitle: "이럴 때 이 앱으로 촬영을 요청하세요",
     uses: ["중고거래", "현장사고", "영수증", "인증샷"],
     privacy: "사진은 서버에 저장되지 않고 암호화된 지문만 보관해요.",
     shoot: "촬영하기",
@@ -38,16 +38,18 @@ const L = {
     saveIosHint: "공유 창에서 ‘이미지 저장’을 누르면 사진 앨범에 들어갑니다.",
     savedAndroid: "보이지 않는 워터마크를 추가해 앨범에 저장했어요. (갤러리 › Download)",
     savedApp: "보이지 않는 워터마크를 추가해 사진 앱에 저장했어요.",
+    savedToast: "사진 앱에 저장했어요",
+    savedToastAndroid: "갤러리에 저장했어요",
     pickNote: "이 앱으로 촬영한 사진만 검증할 수 있습니다.\n검증할 사진을 선택하세요.",
     pickChoose: "사진 선택",
     pickRequest: "촬영 요청하기",
-    linkCopied: "설치 링크를 복사했어요. 원하는 곳에 붙여 넣어 보내 주세요.",
+    linkCopied: "설치 링크를 복사했어요",
+    linkShared: "설치 링크를 공유했어요",
     pickCancel: "취소",
     saveFail: "앨범에 저장하지 못했어요. 설정 › 위조방지 카메라에서 사진 추가 권한을 허용해 주세요.",
     camFail: "카메라를 열 수 없어요. 설정 › 위조방지 카메라에서 카메라 권한을 허용해 주세요.",
     close: "닫기",
     flip: "전환",
-    saveAgain: "다시 저장",
     again: "다시 촬영",
     home: "처음으로",
     notFresh: "카메라로 방금 찍은 사진만 워터마크를 넣을 수 있어요. [촬영하기]로 다시 찍어 주세요.",
@@ -62,10 +64,11 @@ const L = {
     underOnePct: "1% 미만",
     editedHintCopy: "촬영할 때와 비교해 빨갛게 표시된 부분이 바뀌었어요.",
     unsure: {
-      missing: ["수정 여부를 확인할 수 없어요", "이 앱으로 찍은 사진이지만, 촬영 정보가 아직 등록되지 않았어요. 찍은 휴대폰이 인터넷에 연결되면 자동으로 등록돼요."],
-      offline: ["인터넷 연결이 필요해요", "이 앱으로 찍은 사진이에요. 수정 여부는 인터넷에 연결된 상태에서 다시 확인해 주세요."],
-      noid: ["수정 여부를 확인할 수 없어요", "이 앱으로 찍은 사진이지만, 너무 작게 줄었거나 많이 잘려 촬영 정보를 읽지 못했어요. 더 큰 사진으로 확인해 주세요."],
-      noplace: ["수정 여부를 확인할 수 없어요", "이 앱으로 찍은 사진이지만, 크게 변형돼 촬영할 때와 맞춰 볼 수 없었어요."],
+      missing: ["촬영 기록을 찾을 수 없어요", "워터마크 패턴은 있지만 등록된 촬영 기록이 없어요. 찍은 휴대폰이 아직 인터넷에 연결되지 않았을 수 있어요. 기록이 확인되기 전에는 이 앱으로 찍은 사진인지 보장할 수 없어요."],
+      unverified: ["확인되지 않은 사진이에요", "워터마크 패턴은 있지만 촬영 기록이 정품 앱에서 등록되지 않았어요(웹 또는 이전 버전 포함). 이 앱으로 찍은 사진인지 보장할 수 없어요."],
+      offline: ["인터넷 연결이 필요해요", "촬영 기록을 확인하려면 인터넷 연결이 필요해요. 연결된 상태에서 다시 확인해 주세요."],
+      noid: ["확인할 수 없어요", "워터마크 패턴은 있지만 너무 작게 줄었거나 많이 잘려 촬영 기록을 읽지 못했어요. 더 큰 사진으로 확인해 주세요."],
+      noplace: ["확인할 수 없어요", "워터마크 패턴은 있지만 크게 변형돼 촬영 기록과 맞춰 볼 수 없었어요."],
     },
     registerPending: "인터넷에 연결되면 검증 정보가 자동으로 등록돼요. 그 전에 보낸 사진은 수정 여부를 확인할 수 없어요.",
     at: "촬영 시각",
@@ -73,14 +76,14 @@ const L = {
     state: "상태",
     original: "원본 파일 그대로",
     sentCopy: "전송된 사본 · 촬영 후 수정 없음",
-    coverage: "무늬 확인 영역",
+    coverage: "워터마크 패턴 확인 영역",
     layer: "근거 표시",
-    legendOk: "앱 무늬가 읽힌 곳",
-    legendWeak: "무늬가 약하거나 없는 곳 — 아주 밝거나 어두운 곳, 또는 편집된 곳",
-    expected: "앱 고유 무늬",
-    read: "이 사진에서 읽은 무늬",
+    legendOk: "워터마크 패턴이 읽힌 곳",
+    legendWeak: "워터마크 패턴이 약하거나 없는 곳 — 아주 밝거나 어두운 곳, 또는 편집된 곳",
+    expected: "워터마크 패턴",
+    read: "이 사진에서 읽은 패턴",
     similarity: "일치도",
-    compareHint: "사진 전체에 반복된 무늬를 한 칸으로 겹쳐 모은 결과입니다.",
+    compareHint: "사진 전체에 반복된 워터마크 패턴을 한 칸으로 겹쳐 모은 결과입니다.",
   },
   en: {
     title: "NoFakeCam",
@@ -97,17 +100,19 @@ const L = {
     saveIos: "Save to Photos",
     saveIosHint: "Tap “Save Image” in the share sheet to put it in your photo library.",
     savedAndroid: "Added an invisible watermark and saved to your gallery (Gallery › Download).",
-    savedApp: "Added an invisible watermark and saved to Photos.",
+    savedApp: "Added a watermark and saved to Photos.",
+    savedToast: "Saved to Photos",
+    savedToastAndroid: "Saved to Gallery",
     pickNote: "Only photos taken with this app can be verified.\nChoose a photo to verify.",
     pickChoose: "Choose photo",
     pickRequest: "Request a photo",
-    linkCopied: "Install link copied. Paste it wherever you like.",
+    linkCopied: "Install link copied",
+    linkShared: "Install link shared",
     pickCancel: "Cancel",
     saveFail: "Couldn't save to Photos. Allow adding photos in Settings › NoFakeCam.",
     camFail: "Couldn't open the camera. Allow camera access in Settings › NoFakeCam.",
     close: "Close",
     flip: "Flip",
-    saveAgain: "Save again",
     again: "Take another",
     home: "Back",
     notFresh: "Only a photo just taken with the camera can be watermarked. Use “Take photo” again.",
@@ -122,10 +127,11 @@ const L = {
     underOnePct: "under 1%",
     editedHintCopy: "Compared with the photo as it was taken, the areas marked in red were changed.",
     unsure: {
-      missing: ["Edits can't be checked", "Taken with this app, but its capture record isn't registered yet. It registers automatically once the phone that took it is online."],
-      offline: ["Internet connection needed", "Taken with this app. Check again while online to see whether it was edited."],
-      noid: ["Edits can't be checked", "Taken with this app, but it was shrunk or cropped too much to read its capture record. Try a larger copy."],
-      noplace: ["Edits can't be checked", "Taken with this app, but it was changed too much to line up with the photo as it was taken."],
+      missing: ["No capture record found", "It carries the watermark pattern, but no capture record is registered. The phone that took it may not be online yet. Until the record shows up, there's no guarantee it was taken with this app."],
+      unverified: ["Not verified", "It carries the watermark pattern, but its capture record wasn't registered by the genuine app (web or older versions included). There's no guarantee it was taken with this app."],
+      offline: ["Internet connection needed", "Checking the capture record needs an internet connection. Try again while online."],
+      noid: ["Can't be checked", "It carries the watermark pattern, but it was shrunk or cropped too much to read its capture record. Try a larger copy."],
+      noplace: ["Can't be checked", "It carries the watermark pattern, but it was changed too much to line up with its capture record."],
     },
     registerPending: "The verification record registers automatically once you're online. Copies sent before that can't be checked for edits.",
     at: "Taken at",
@@ -135,12 +141,12 @@ const L = {
     sentCopy: "Sent copy · unchanged since it was taken",
     coverage: "Pattern found in",
     layer: "Show evidence",
-    legendOk: "App pattern read here",
+    legendOk: "Watermark pattern read here",
     legendWeak: "Weak or missing — very bright/dark areas, or edited areas",
-    expected: "App pattern",
+    expected: "Watermark pattern",
     read: "Read from this photo",
     similarity: "Match",
-    compareHint: "Every repeat of the pattern across the photo, stacked into one tile.",
+    compareHint: "Every repeat of the watermark pattern across the photo, stacked into one tile.",
   },
 };
 
@@ -164,13 +170,15 @@ type Shot = { url: string; file: File; saved: boolean; registered: boolean | nul
 /** Rectangles in the checked photo's pixels. */
 type Rect = { x: number; y: number; w: number; h: number };
 /**
- * Comparison with the fingerprint stored at capture, for photos that aren't the untouched original file:
- * same — content unchanged (a messenger copy); edited — changed where shown; the rest: couldn't compare, and why.
+ * Comparison with the fingerprint registered at capture by the genuine app (App Attest). The watermark itself is
+ * public, so anyone can put it on any image: only a registered, attested record says the photo came from this app.
+ * same — content unchanged; edited — changed where shown; unverified — a record not uploaded by the genuine app;
+ * the rest: couldn't compare, and why.
  */
 type Remote =
   | { kind: "same"; time: Date }
   | { kind: "edited"; time: Date; rects: Rect[]; fraction: number }
-  | { kind: "missing" | "offline" | "noid" | "noplace" };
+  | { kind: "missing" | "unverified" | "offline" | "noid" | "noplace" };
 type View =
   | { kind: "home" }
   | { kind: "camera" }
@@ -240,6 +248,11 @@ const PhotoPicker = registerPlugin<{
   pick(): Promise<PickResult>;
 }>("PhotoPicker");
 
+/** iOS app: the share sheet, telling which way the link went (the web's navigator.share can't tell Copy from a share). */
+const ShareLink = registerPlugin<{
+  share(o: { url: string }): Promise<{ result: "copied" | "shared" | "cancelled" }>;
+}>("ShareLink");
+
 /** App: an existing photo to verify, as its original file. null = cancelled. */
 async function pickForCheck() {
   const r = await PhotoPicker.pick();
@@ -293,6 +306,7 @@ export default function WatermarkCamera() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pickNote, setPickNote] = useState(false); // "only this app's photos" note shown before the picker
+  const [toast, setToast] = useState<{ text: string; at: number } | null>(null); // a done note in the middle of the screen
   const cameraRef = useRef<HTMLInputElement>(null);
   const adH = useHomeBanner(view.kind === "home");
 
@@ -412,7 +426,7 @@ export default function WatermarkCamera() {
       bmp.close();
       const img = g.getImageData(0, 0, c.width, c.height);
       const res = verify(img);
-      const remote = res.original || res.edits || !res.found ? null : await checkRemote(res, img);
+      const remote = res.found ? await checkRemote(res, img) : null;
       setView({ kind: "check", res, remote, url: URL.createObjectURL(f), w: c.width, h: c.height });
     } catch {
       setError(t.loadFail);
@@ -426,6 +440,7 @@ export default function WatermarkCamera() {
     if (!res.id || !res.evidence) return { kind: "noid" };
     const got = await fetchFingerprint(res.id);
     if (got.kind !== "found") return { kind: got.kind };
+    if (!got.attested) return { kind: "unverified" };
     const fp = decodeFingerprint(got.fp);
     if (!fp) return { kind: "missing" };
     await nextFrame();
@@ -460,7 +475,7 @@ export default function WatermarkCamera() {
 
   const btn = "flex w-full items-center justify-center rounded-2xl px-4 font-bold transition active:scale-[0.98]";
   const primary = `${btn} border border-slate-900 bg-slate-900 py-4 text-base text-white`;
-  const ghost = `${btn} border border-slate-300 bg-white py-4 text-base text-slate-700`;
+  const ghost = `${btn} border border-slate-900 bg-white py-4 text-base text-slate-900`;
 
   const cameraInput = (
     <input
@@ -478,18 +493,30 @@ export default function WatermarkCamera() {
   /** "Request a photo": the system share sheet with the App Store link, so it can go out by any app. */
   const shareInstallLink = async () => {
     setPickNote(false);
+    const url = appStoreUrl(locale);
+    const done = (text: string) => setToast({ text, at: Date.now() });
+    if (Capacitor.getPlatform() === "ios") {
+      try {
+        const { result } = await ShareLink.share({ url });
+        if (result !== "cancelled") done(result === "copied" ? t.linkCopied : t.linkShared);
+        return;
+      } catch {
+        // older build without the plugin: the web way below
+      }
+    }
     try {
       if (navigator.share) {
-        await navigator.share({ url: appStoreUrl(locale) });
+        await navigator.share({ url });
+        done(t.linkShared);
         return;
       }
     } catch (e) {
       if ((e as Error).name === "AbortError") return; // closed the sheet
     }
     try {
-      await navigator.clipboard.writeText(appStoreUrl(locale));
+      await navigator.clipboard.writeText(url);
       setError(null);
-      alert(t.linkCopied);
+      done(t.linkCopied);
     } catch {
       window.open(appStoreUrl(locale), "_blank");
     }
@@ -612,12 +639,13 @@ export default function WatermarkCamera() {
           </div>
           {/* One row of tags that stretch to fill the width. The row is one tag high and clips anything that wraps,
               so a tag that doesn't fit is left out whole (never cut off), and the photo below keeps its size. */}
-          <p className="mt-4 text-[15px] font-bold text-slate-900">{t.usesTitle}</p>
+          <p className="mt-4 text-center text-base font-bold text-slate-900">{t.usesTitle}</p>
           <ul className="mt-1.5 flex h-[30px] flex-wrap gap-x-1.5 gap-y-8 overflow-hidden">
             {t.uses.map((u) => (
               <li
                 key={u}
-                className={`flex h-[30px] flex-auto items-center justify-center rounded-full border px-3 text-[13px] font-bold whitespace-nowrap border-slate-900 bg-slate-900 text-white`}
+                // White with a theme-navy outline, so the tags read as labels, not buttons.
+                className="flex h-[30px] flex-auto items-center justify-center rounded-full border border-slate-900 bg-white px-3 text-[13px] font-bold whitespace-nowrap text-slate-900"
               >
                 {u}
               </li>
@@ -639,7 +667,7 @@ export default function WatermarkCamera() {
           <div
             style={adH ? { bottom: `calc(${adH}px + env(safe-area-inset-bottom))` } : undefined}
             className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2.5 bg-slate-50/95 px-5 pt-3 pb-1 backdrop-blur">
-            {checkButton(t.check, `${btn} border border-slate-300 bg-white py-4 text-base text-slate-700 ${busy ? "pointer-events-none opacity-40" : ""}`)}
+            {checkButton(t.check, `${btn} border border-slate-900 bg-white py-4 text-base text-slate-900 ${busy ? "pointer-events-none opacity-40" : ""}`)}
             <button onClick={openCamera} disabled={!!busy} className={`${primary} gap-1.5`}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
                 <path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" />
@@ -669,9 +697,13 @@ export default function WatermarkCamera() {
               fade={view.kind === "shot"}
             />
             {view.kind === "inking" && (
-              <p className="pointer-events-none absolute inset-0 m-auto h-fit w-fit rounded-full bg-slate-900/80 px-4 py-2 text-sm font-bold text-white shadow-lg">
+              <p className="pointer-events-none absolute inset-0 m-auto h-fit w-fit animate-pulse rounded-full bg-slate-900/80 px-4 py-2 text-sm font-bold text-white shadow-lg">
                 {t.working}
               </p>
+            )}
+            {/* Right where "Adding watermark…" was, so the eye is already there. */}
+            {view.kind === "shot" && view.shot.saved && (
+              <SavedToast key={view.shot.url} text={isAndroid() && !isNative() ? t.savedToastAndroid : t.savedToast} />
             )}
           </div>
           {/* While inking, the same rows are kept (invisible) so nothing shifts when the result arrives. */}
@@ -686,12 +718,15 @@ export default function WatermarkCamera() {
             {view.kind === "shot" && view.shot.registered === false && <p className="mt-2 text-xs text-amber-700">{t.registerPending}</p>}
             <div className="shrink-0 pt-3">
               <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  onClick={() => view.kind === "shot" && save(view.shot)}
-                  className={view.kind === "inking" || view.shot.saved ? ghost : primary}
-                >
-                  {view.kind === "inking" || view.shot.saved ? t.saveAgain : t.saveIos}
-                </button>
+                {/* Saved already: the next thing to do is verify (e.g. the copy just sent). Not saved yet (iOS web,
+                    which needs a tap for the share sheet): saving comes first. */}
+                {view.kind === "inking" || view.shot.saved ? (
+                  checkButton(t.check, ghost)
+                ) : (
+                  <button onClick={() => save(view.shot)} className={primary}>
+                    {t.saveIos}
+                  </button>
+                )}
                 <button onClick={openCamera} className={view.kind === "inking" || view.shot.saved ? primary : ghost}>
                   {t.again}
                 </button>
@@ -707,11 +742,16 @@ export default function WatermarkCamera() {
         </div>
       )}
 
-      {/* Floats over the screen instead of taking space, so nothing above it changes size while it shows.
-          Not on the camera screen, which shows its own message in the middle. */}
+      {/* In the middle of the screen, like "Adding watermark…", and floating so nothing shifts while it shows.
+          Not on the camera screen or while inking, which show their own message in the middle. */}
       {busy && view.kind !== "camera" && view.kind !== "inking" && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] z-20 flex justify-center">
-          <p className="animate-pulse rounded-full bg-slate-900/85 px-4 py-2 text-sm font-bold text-white shadow-lg">{busy}</p>
+        <div className="pointer-events-none fixed inset-0 z-20 grid place-items-center">
+          <p className="animate-pulse rounded-full bg-slate-900/80 px-4 py-2 text-sm font-bold text-white shadow-lg">{busy}</p>
+        </div>
+      )}
+      {toast && (
+        <div className="pointer-events-none fixed inset-0 z-30">
+          <SavedToast key={toast.at} text={toast.text} />
         </div>
       )}
       {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>}
@@ -735,7 +775,7 @@ export default function WatermarkCamera() {
                 </svg>
                 {t.pickRequest}
               </button>
-              <button onClick={() => setPickNote(false)} className={`${btn} border border-slate-300 bg-white py-4 text-base text-slate-700`}>
+              <button onClick={() => setPickNote(false)} className={`${btn} border border-slate-900 bg-white py-4 text-base text-slate-900`}>
                 {t.pickCancel}
               </button>
             </div>
@@ -747,6 +787,25 @@ export default function WatermarkCamera() {
 }
 
 type Dict = (typeof L)["ko"];
+
+/** Centered "Saved to Photos" right after the watermark goes in; removes itself when its animation ends. */
+function SavedToast({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  if (done) return null;
+  return (
+    <p
+      role="status"
+      onAnimationEnd={(e) => e.target === e.currentTarget && setDone(true)}
+      className="saved-toast pointer-events-none absolute inset-0 m-auto flex h-fit w-fit items-center gap-2 rounded-full bg-slate-900/85 py-2.5 pr-5 pl-3 text-base font-bold text-white shadow-lg"
+    >
+      <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" aria-hidden>
+        <circle cx="12" cy="12" r="11" fill="#10b981" />
+        <path className="check" d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="white" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {text}
+    </p>
+  );
+}
 
 function Verdict({
   view,
@@ -760,13 +819,17 @@ function Verdict({
   const { res, remote } = view;
   const ev = res.evidence;
   const [layer, setLayer] = useState(true);
-  const same = res.original || remote?.kind === "same";
-  const edited = res.edits
-    ? { rects: editsToRects(res.edits), fraction: res.edits.fraction, hint: t.editedHint }
-    : remote?.kind === "edited"
-      ? { rects: remote.rects, fraction: remote.fraction, hint: t.editedHintCopy }
-      : null;
-  const time = res.time ?? (remote && "time" in remote ? remote.time : null);
+  // Only an attested capture record vouches for the photo; the pattern and pixel layer alone can be forged.
+  const record = remote?.kind === "same" || remote?.kind === "edited" ? remote : null;
+  const edited = !record
+    ? null
+    : res.edits // the pixel layer pinpoints edits to an original file more finely than the fingerprint
+      ? { rects: editsToRects(res.edits), fraction: res.edits.fraction, hint: t.editedHint }
+      : record.kind === "edited"
+        ? { rects: record.rects, fraction: record.fraction, hint: t.editedHintCopy }
+        : null;
+  const same = !!record && !edited;
+  const time = record?.time ?? null;
   const unsure = !same && !edited && res.found ? t.unsure[remote && remote.kind in t.unsure ? (remote.kind as keyof Dict["unsure"]) : "noid"] : null;
   const showPattern = !edited && ev && res.found;
   const card = "mt-3 shrink-0 rounded-2xl border p-4";
@@ -1338,7 +1401,7 @@ function NativeCamera({
     <div className="fixed inset-0 z-50 flex flex-col justify-end">
       {busy && (
         <div className="absolute inset-0 grid place-items-center bg-black/70">
-          <p className="animate-pulse text-sm font-bold text-white">{labels.working}</p>
+          <p className="animate-pulse rounded-full bg-slate-900/80 px-4 py-2 text-sm font-bold text-white shadow-lg">{labels.working}</p>
         </div>
       )}
       <div className="relative flex items-center justify-between bg-gradient-to-t from-black/70 to-transparent px-8 pt-10 pb-[max(env(safe-area-inset-bottom),24px)]">

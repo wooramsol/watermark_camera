@@ -27,6 +27,21 @@ html.camera-on .status-cover {
 /* Result of a fresh shot: the pattern shown while it was added fades out, as if sinking in. */
 .imprint { animation: imprint 2.4s ease-in both; }
 @keyframes imprint { from { opacity: 1; } to { opacity: 0; } }
+/* "Saved" note in the middle of the photo, where "Adding watermark…" just was: pops in, the check draws itself,
+   and it fades out along with the pattern. */
+.saved-toast { animation: saved-toast 2.6s ease-out both; }
+@keyframes saved-toast {
+  0% { opacity: 0; transform: scale(.8); }
+  10% { opacity: 1; transform: scale(1.06); }
+  16% { transform: scale(1); }
+  78% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+.saved-toast .check { stroke-dasharray: 20; stroke-dashoffset: 20; animation: check-draw .4s .25s ease-out forwards; }
+@keyframes check-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .imprint { animation-duration: .6s; }
+  .saved-toast { animation-name: saved-toast-still; }
+  .saved-toast .check { animation: none; stroke-dashoffset: 0; }
 }
+@keyframes saved-toast-still { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }

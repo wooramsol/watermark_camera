@@ -9,6 +9,8 @@
  * (or anyone reading its storage) can't — not even to tell which photo an entry belongs to.
  */
 
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
 /** Fingerprint API base (the server/ project on Vercel); NEXT_PUBLIC_FP_API overrides it, e.g. for a local server. */
 export const API = (process.env.NEXT_PUBLIC_FP_API ?? "https://nofakecam-fp-api.vercel.app/api").replace(/\/$/, "");
 
@@ -73,8 +75,92 @@ function writeQueue(q: Pending[]) {
   }
 }
 
-async function put(key: string, box: Uint8Array) {
-  const r = await fetch(`${API}/fp/${key}`, { method: "PUT", body: box as BodyInit, headers: { "content-type": "application/octet-stream" } });
+// ── App Attest (iOS app): uploads signed by a key Apple certifies as this app's ─────────────────────────
+//
+// The server stores signed uploads as "attested" and everything else (web, older versions, scripts that copied this
+// code) as "legacy"; verification only vouches for attested entries. See server/api/fp/[key].ts.
+
+const AppAttest = registerPlugin<{
+  isSupported(): Promise<{ supported: boolean }>;
+  generateKey(): Promise<{ keyId: string }>;
+  attestKey(o: { keyId: string; clientDataHash: string }): Promise<{ attestation: string }>;
+  generateAssertion(o: { keyId: string; clientDataHash: string }): Promise<{ assertion: string }>;
+}>("AppAttest");
+
+const ATTEST = "nofakecam.attestKey";
+type AttestKey = { id: string; attested: boolean }; // id: base64, as DCAppAttestService gives it
+
+let supported: Promise<boolean> | null = null;
+const attestSupported = () =>
+  (supported ??= Capacitor.getPlatform() === "ios" ? AppAttest.isSupported().then((r) => r.supported, () => false) : Promise.resolve(false));
+
+const hashB64 = async (s: string) => b64(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s))));
+const loadKey = (): AttestKey | null => {
+  try {
+    return JSON.parse(localStorage.getItem(ATTEST) ?? "null") as AttestKey | null;
+  } catch {
+    return null;
+  }
+};
+const saveKey = (k: AttestKey | null) => (k ? localStorage.setItem(ATTEST, JSON.stringify(k)) : localStorage.removeItem(ATTEST));
+
+/**
+ * This install's key, certified by Apple and registered with the server (once). Throws if that can't happen now.
+ * Concurrent uploads (a new photo while the queue flushes) share one run, so only one key is ever made.
+ */
+let keyRun: Promise<string> | null = null;
+function attestedKey(): Promise<string> {
+  keyRun ??= makeAttestedKey().finally(() => (keyRun = null));
+  return keyRun;
+}
+
+async function makeAttestedKey(): Promise<string> {
+  let k = loadKey();
+  if (!k) saveKey((k = { id: (await AppAttest.generateKey()).keyId, attested: false }));
+  if (k.attested) return k.id;
+  const challenge = `nofakecam:attest:${hex(unb64(k.id))}`;
+  let attestation: string;
+  try {
+    ({ attestation } = await AppAttest.attestKey({ keyId: k.id, clientDataHash: await hashB64(challenge) }));
+  } catch (e) {
+    if ((e as { code?: string }).code === "invalidKey") saveKey(null); // a new key next time
+    throw e;
+  }
+  const r = await fetch(`${API}/fp/attest`, {
+    method: "POST",
+    body: JSON.stringify({ keyId: k.id, attestation }),
+    headers: { "content-type": "application/json" },
+  });
+  if (r.status === 401) saveKey(null); // Apple's certificate didn't check out: start over with a new key
+  if (!r.ok) throw new Error(`attest ${r.status}`);
+  saveKey({ ...k, attested: true });
+  return k.id;
+}
+
+/** Headers proving the upload comes from this app; none where App Attest doesn't exist (web, simulator). */
+async function attestHeaders(key: string, box: Uint8Array): Promise<Record<string, string>> {
+  if (!(await attestSupported())) return {};
+  const keyId = await attestedKey();
+  const boxHash = hex(new Uint8Array(await crypto.subtle.digest("SHA-256", box as BufferSource)));
+  const clientDataHash = await hashB64(`nofakecam:put:${key}:${boxHash}`);
+  try {
+    const { assertion } = await AppAttest.generateAssertion({ keyId, clientDataHash });
+    return { "x-attest-key": keyId, "x-attest-assertion": assertion };
+  } catch (e) {
+    if ((e as { code?: string }).code === "invalidKey") saveKey(null);
+    throw e;
+  }
+}
+
+async function put(key: string, box: Uint8Array, retry = true): Promise<void> {
+  const headers = { "content-type": "application/octet-stream", ...(await attestHeaders(key, box)) };
+  const r = await fetch(`${API}/fp/${key}`, { method: "PUT", body: box as BodyInit, headers });
+  // The server lost track of this key (or never had it): register it again, once.
+  if (r.status === 401 && retry && (await r.text()) === "unknown key") {
+    const k = loadKey();
+    if (k) saveKey({ ...k, attested: false });
+    return put(key, box, false);
+  }
   // 409: already stored (an earlier retry got through) — that's done too.
   if (!r.ok && r.status !== 409) throw new Error(`upload ${r.status}`);
 }
@@ -112,7 +198,8 @@ export const pendingCount = () => readQueue().length;
 
 // ── lookup ───────────────────────────────────────────────────────────────────────────────────────────
 
-export type Lookup = { kind: "found"; fp: Uint8Array } | { kind: "missing" } | { kind: "offline" };
+/** attested: uploaded by the genuine app (App Attest); false for legacy entries anyone could have uploaded. */
+export type Lookup = { kind: "found"; fp: Uint8Array; attested: boolean } | { kind: "missing" } | { kind: "offline" };
 
 /** Fingerprints shipped with the app (the home-screen sample), by lookup key → URL. */
 const BUNDLED: Record<string, string> = {};
@@ -123,6 +210,7 @@ export function bundle(key: string, url: string) {
 export async function fetchFingerprint(id: Uint8Array): Promise<Lookup> {
   const key = await lookupKey(id);
   let box: Uint8Array | null = null;
+  let attested = true; // the bundled sample ships inside the app
   try {
     if (BUNDLED[key]) box = new Uint8Array(await (await fetch(BUNDLED[key])).arrayBuffer());
     else {
@@ -130,13 +218,14 @@ export async function fetchFingerprint(id: Uint8Array): Promise<Lookup> {
       const r = await fetch(`${API}/fp/${key}`);
       if (r.status === 404) return { kind: "missing" };
       if (!r.ok) return { kind: "offline" };
+      attested = r.headers.get("x-attested") === "1";
       box = new Uint8Array(await r.arrayBuffer());
     }
   } catch {
     return { kind: "offline" };
   }
   try {
-    return { kind: "found", fp: await unseal(box, id) };
+    return { kind: "found", fp: await unseal(box, id), attested };
   } catch {
     return { kind: "missing" }; // not sealed for this id: treat as unknown
   }

@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 class AppViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(PhotoPickerPlugin())
+        bridge?.registerPluginInstance(AppAttestPlugin())
+        bridge?.registerPluginInstance(ShareLinkPlugin())
     }
 }
 
@@ -87,5 +89,35 @@ public class PhotoPickerPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewControl
         guard let call else { return }
         self.call = nil
         call.reject(message)
+    }
+}
+
+/// Shares a link through the system share sheet and says how it went: "copied" (the sheet's Copy),
+/// "shared" (any app or action) or "cancelled". navigator.share can't tell Copy apart, so the app note would be wrong.
+@objc(ShareLinkPlugin)
+public class ShareLinkPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "ShareLinkPlugin"
+    public let jsName = "ShareLink"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "share", returnType: CAPPluginReturnPromise),
+    ]
+
+    @objc func share(_ call: CAPPluginCall) {
+        guard let s = call.getString("url"), let url = URL(string: s) else { return call.reject("bad url") }
+        DispatchQueue.main.async {
+            guard let vc = self.bridge?.viewController else { return call.reject("no view") }
+            let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+            sheet.completionWithItemsHandler = { type, completed, _, _ in
+                let result = !completed ? "cancelled" : type == .copyToPasteboard ? "copied" : "shared"
+                call.resolve(["result": result])
+            }
+            // iPad: the sheet is a popover and needs an anchor.
+            if let pop = sheet.popoverPresentationController {
+                pop.sourceView = vc.view
+                pop.sourceRect = CGRect(x: vc.view.bounds.midX, y: vc.view.bounds.maxY - 80, width: 0, height: 0)
+                pop.permittedArrowDirections = []
+            }
+            vc.present(sheet, animated: true)
+        }
     }
 }
