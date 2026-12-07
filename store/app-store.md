@@ -38,28 +38,23 @@ AI로 만든 가짜 사진, 이제 구별할 수 있어요.
 
 **설명** (4000자 이내)
 ```
-AI로 만든 가짜 사진, 이제 구별할 수 있어요.
-이 앱으로 촬영한 사진은 원본인지, 촬영 후 수정됐는지 확인할 수 있어요.
-
-촬영하는 순간 눈에 보이지 않는 고유 패턴이 새겨져, 검증할 때 수정 여부를 알아낼 수 있어요.
-촬영한 사진은 메신저로 주고받아도 괜찮아요.
+이 앱으로 촬영한 사진은 눈에 보이지 않는 워터마크 패턴이 새겨져, 촬영 후 수정됐는지 확인할 수 있어요.
 검증이 필요한 순간, 이 앱으로 사진 촬영을 요청하고, 받은 사진은 원본인지 바로 검증해 보세요.
 
-이럴 때 써 보세요
+이럴 때 써 보세요.
 • 영수증·서류·증명서 등 문서 사진의 조작 확인
 • 중고거래 실물 인증, 배송·파손 상태 기록
 • 현장 사진, 공사·시설 점검 기록
 • 사고·피해 증거 사진
-• 합성이 아님을 증명해야 하는 모든 사진
+• 합성이 아님을 증명해야 하는 인증사진
 
-사진은 서버로 전송되지 않아요.
+사진은 서버로 절대 전송되지 않아요.
 수정 여부를 비교하는 데 필요한 작은 암호화 지문만 보관됩니다.
-회원가입도 필요 없어요.
 ```
 
 **키워드** (100자 이내, 쉼표로 구분, 띄어쓰기 없이)
 ```
-사진인증,위조방지,조작확인,합성확인,인증샷,실물인증,워터마크,증거사진,AI사진,진짜사진,중고거래
+딥페이크,AI판별,가짜사진,합성사진,사진조작,조작확인,합성확인,위변조,진위확인,원본확인,인증샷,사진인증,실물인증,증거사진,워터마크,중고거래,사기방지,영수증,보험,AI사진,증거
 ```
 
 **이 버전의 새로운 기능**
@@ -88,28 +83,23 @@ AI-made fake photos? Now you can tell.
 
 **Description**
 ```
-AI-made fake photos? Now you can tell.
-For photos taken with this app, you can check whether it's the original or was edited after it was taken.
+Photos taken with this app carry an invisible watermark pattern, so you can check whether they were edited after they were taken.
+When you need to verify, ask someone to take the photo with this app, then check right away whether the photo you received is the original.
 
-The moment you take a photo, a unique invisible pattern is embedded, so edits can be detected when the photo is verified.
-Photos you take can be sent through any messaging app.
-When you need proof, ask someone to take the photo with this app, then verify right away that the photo you received is the original.
-
-Great for
+Try it for
 • Checking document photos such as receipts, papers and certificates for tampering
 • Proving the real item in secondhand deals, recording delivery or damage
 • Site photos, construction and facility inspection records
 • Evidence photos of accidents or damage
-• Any photo you need to prove isn't fake
+• Verification photos that need to prove they aren't fake
 
 Your photos are never sent to a server.
-Only a small encrypted fingerprint used to check for edits is stored.
-No sign-up needed.
+Only a small encrypted fingerprint needed to check for edits is stored.
 ```
 
 **Keywords**
 ```
-photo,verify,authentic,proof,tamper,edit,detect,fake,watermark,evidence,real,camera
+fake,ai,deepfake,detect,verify,authentic,real,original,tamper,watermark,evidence,scam,fraud,receipt
 ```
 
 **What's New**
