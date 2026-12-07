@@ -198,9 +198,17 @@ const AD_BANNER_ID = "ca-app-pub-8103496536311258/7814623712";
  * after the app is deleted and reinstalled.
  */
 const AD_TEST_DEVICES = ["9e187d7908e0d58b9f380e0e9d2fdb4a"]; // iPhone 13
-let adInit: Promise<void> | null = null;
-const adReady = () => (adInit ??= AdMob.initialize({ testingDevices: AD_TEST_DEVICES, initializeForTesting: true }));
 let adShown = false; // module-level: survives the home screen unmounting for the privacy page
+let adWanted = false; // whether the screen on show wants the banner (home only)
+let adInit: Promise<void> | null = null;
+const adReady = () =>
+  (adInit ??= AdMob.initialize({ testingDevices: AD_TEST_DEVICES, initializeForTesting: true }).then(() => {
+    // showBanner returns before the ad loads, and the plugin puts the banner on screen only when it arrives. A hide
+    // in between finds nothing to hide, so a photo taken right after launch got the banner over its buttons.
+    void AdMob.addListener(BannerAdPluginEvents.Loaded, () => {
+      if (!adWanted) AdMob.hideBanner().catch(() => {});
+    });
+  }));
 
 /**
  * Home-screen banner (native app only). Shown on home, hidden on every other screen so it never covers the camera
@@ -215,8 +223,10 @@ function useHomeBanner(onHome: boolean) {
   }, []);
   useEffect(() => {
     if (!isNative()) return;
+    adWanted = onHome;
     (async () => {
       await adReady();
+      if (adWanted !== onHome) return; // the screen changed while initializing; its own run takes over
       if (!onHome) return AdMob.hideBanner();
       if (adShown) return AdMob.resumeBanner();
       adShown = true;
@@ -230,7 +240,13 @@ function useHomeBanner(onHome: boolean) {
     })().catch(() => {});
   }, [onHome]);
   // Leaving for another page (privacy policy) hides it too.
-  useEffect(() => () => void (isNative() && adShown && AdMob.hideBanner().catch(() => {})), []);
+  useEffect(
+    () => () => {
+      adWanted = false;
+      if (isNative() && adShown) AdMob.hideBanner().catch(() => {});
+    },
+    [],
+  );
   return onHome ? height : 0;
 }
 
