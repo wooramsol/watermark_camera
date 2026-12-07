@@ -26,10 +26,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       </head>
-      <body className="min-h-full bg-slate-50 text-slate-900 [text-wrap:pretty]">
+      <body className="min-h-full bg-white text-[#191f28] [text-wrap:pretty]">
         {children}
         {/* Covers the status bar so scrolled content doesn't run under the clock. */}
-        <div aria-hidden className="status-cover pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-slate-50" />
+        <div aria-hidden className="status-cover pointer-events-none fixed inset-x-0 top-0 z-20 h-[env(safe-area-inset-top)] bg-white" />
       </body>
     </html>
   );

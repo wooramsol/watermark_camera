@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   description: "NoFakeCam 위조방지 카메라의 개인정보 처리방침",
 };
 
-const UPDATED = "2026년 12월 3일";
-const UPDATED_EN = "December 3, 2026";
+const UPDATED = "2026년 12월 7일";
+const UPDATED_EN = "December 7, 2026";
 /** Where users can reach the developer. Empty: the contact line is left out. */
 const CONTACT = "112__@naver.com";
 
@@ -66,6 +66,23 @@ export default function Privacy() {
           지문은 사진이 나중에 검증될 수 있도록 기간을 정하지 않고 보관합니다. 지문은 개인과 연결되지 않아 특정 사람의 지문을
           찾아 삭제할 수는 없습니다.
         </p>
+        <p className="pt-1 font-bold text-slate-900">암호화 방식</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>촬영할 때마다 무작위 64비트 사진 번호를 만들어, 사진 속 무늬에만 넣습니다.</li>
+          <li>
+            지문은 압축한 뒤 <b>AES-256-GCM</b>으로 암호화합니다. 열쇠는 사진 번호로부터 SHA-256으로 만들며, 휴대폰 밖으로
+            나가지 않습니다.
+          </li>
+          <li>
+            서버에는 사진 번호가 아니라, 번호로부터 따로 만든 SHA-256 조회값만 전달됩니다. 이 값으로는 번호나 열쇠를 알아낼 수
+            없습니다.
+          </li>
+          <li>암호화는 휴대폰 운영체제의 표준 암호 기능(Web Crypto)으로 이루어지며, 전송은 HTTPS로 보호됩니다.</li>
+          <li>
+            iOS 앱은 Apple App Attest로 정품 앱이 올린 지문인지 서버가 확인합니다. 이를 위해 설치마다 앱 인증 키(공개키) 하나를
+            서버에 등록하지만, 이 키는 지문과 함께 저장되지 않아 어떤 지문을 누가 올렸는지 알 수 없습니다.
+          </li>
+        </ul>
       </Section>
 
       <Section title="3. 권한">
@@ -106,6 +123,7 @@ export default function Privacy() {
             Vercel(미국 Vercel Inc.): 지문 서버와 웹사이트를 운영합니다. 지문은 Vercel Blob 저장소(서울 리전)에 보관됩니다.
             서버에 요청이 오면 Vercel이 IP 주소·접속 시각 등 일반적인 접속 기록을 남길 수 있습니다.
           </li>
+          <li>Apple App Attest(미국 Apple Inc.): iOS 앱이 정품인지 확인하는 인증서를 발급받는 데 사용합니다.</li>
           <li>jsDelivr: 글꼴 파일을 내려받는 데 사용하며, 이 과정에서 IP 주소가 전달될 수 있습니다.</li>
         </ul>
         <p>위 광고(4항) 외에 분석 도구나 추적 기술은 사용하지 않으며, 정보를 판매하지 않습니다.</p>
@@ -161,6 +179,24 @@ export default function Privacy() {
             Fingerprints are kept without a time limit so photos stay verifiable. As they aren’t linked to anyone, we can’t find
             or delete a particular person’s fingerprints.
           </p>
+          <p className="pt-1 font-bold text-slate-900">How it’s encrypted</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Each photo gets a random 64-bit id, stored only in the photo’s pattern.</li>
+            <li>
+              The fingerprint is compressed, then encrypted with <b>AES-256-GCM</b>. The key is derived from the id with SHA-256
+              and never leaves your phone.
+            </li>
+            <li>
+              The server only receives a separate SHA-256 lookup value derived from the id, which reveals neither the id nor the
+              key.
+            </li>
+            <li>Encryption uses your phone’s standard crypto (Web Crypto), and uploads go over HTTPS.</li>
+            <li>
+              The iOS app uses Apple App Attest so the server can confirm a fingerprint came from the genuine app. Each install
+              registers one app key (a public key), but it isn’t stored with the fingerprints, so nobody can tell who uploaded
+              which.
+            </li>
+          </ul>
         </Section>
 
         <Section title="3. Permissions">
@@ -202,6 +238,7 @@ export default function Privacy() {
               Vercel (Vercel Inc., USA) runs the fingerprint server and the website; fingerprints are kept in Vercel Blob storage
               (Seoul region). Vercel may keep standard access logs such as IP address and time of request.
             </li>
+            <li>Apple App Attest (Apple Inc., USA) issues the certificate that shows the iOS app is genuine.</li>
             <li>jsDelivr serves the font files and may receive your IP address.</li>
           </ul>
           <p>Apart from the ads above, no analytics or tracking. We don’t sell any information.</p>

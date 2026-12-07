@@ -27,7 +27,7 @@ const L = {
     lead: "AI로 만든 가짜 사진이 늘고 있어요.\n이 앱으로 촬영한 사진은 눈에 보이지 않는 고유 패턴이 새겨져, 조작된 사진인지 바로 확인할 수 있습니다.",
     sampleBadge: "워터마크 표시",
     sampleTime: "촬영시각: 2026-11-02 12:25:05",
-    usesTitle: "이럴 때 이 앱으로 촬영을 요청하세요",
+    usesTitle: "이럴 때 이 앱으로 촬영을 요청해 보세요.",
     uses: ["중고거래", "현장사고", "영수증", "인증샷"],
     privacy: "사진은 서버에 저장되지 않고 암호화된 지문만 보관해요.",
     shoot: "촬영하기",
@@ -474,8 +474,8 @@ export default function WatermarkCamera() {
     d.toLocaleString(locale === "ko" ? "ko-KR" : "en-US", { dateStyle: "medium", timeStyle: "short" });
 
   const btn = "flex w-full items-center justify-center rounded-2xl px-4 font-bold transition active:scale-[0.98]";
-  const primary = `${btn} border border-slate-900 bg-slate-900 py-4 text-base text-white`;
-  const ghost = `${btn} border border-slate-900 bg-white py-4 text-base text-slate-900`;
+  const primary = `${btn} bg-[#059669] py-4 text-[17px] text-white active:bg-[#047857]`;
+  const ghost = `${btn} bg-[#e6f6f0] py-4 text-[17px] text-[#047857]`;
 
   const cameraInput = (
     <input
@@ -594,14 +594,14 @@ export default function WatermarkCamera() {
               </svg>
             </button>
           )}
-          <h1 className="truncate text-[26px] font-black tracking-tight min-[375px]:text-3xl">{t.title}</h1>
+          <h1 className="truncate text-[24px] font-bold tracking-tight text-[#191f28] min-[375px]:text-[26px]">{t.title}</h1>
         </div>
-        <div className="flex shrink-0 rounded-lg border border-slate-200 bg-white p-0.5 text-xs font-bold">
+        <div className="flex shrink-0 rounded-[10px] bg-[#f2f4f6] p-[3px] text-xs font-semibold">
           {(["ko", "en"] as const).map((l) => (
             <button
               key={l}
               onClick={() => setPicked(l)}
-              className={`rounded-md px-2.5 py-1 ${locale === l ? "bg-slate-900 text-white" : "text-slate-500"}`}
+              className={`rounded-lg px-2.5 py-1 ${locale === l ? "bg-white text-[#191f28] shadow-sm" : "text-[#8b95a1]"}`}
             >
               {l === "ko" ? "한" : "EN"}
             </button>
@@ -631,7 +631,7 @@ export default function WatermarkCamera() {
               <p
                 key={l}
                 aria-hidden={l !== locale}
-                className={`[grid-area:1/1] whitespace-pre-line text-base leading-relaxed font-medium text-slate-700 ${l === locale ? "" : "invisible"}`}
+                className={`[grid-area:1/1] whitespace-pre-line text-[15px] leading-relaxed font-normal text-[#4e5968] ${l === locale ? "" : "invisible"}`}
               >
                 {L[l].lead}
               </p>
@@ -639,24 +639,24 @@ export default function WatermarkCamera() {
           </div>
           {/* One row of tags that stretch to fill the width. The row is one tag high and clips anything that wraps,
               so a tag that doesn't fit is left out whole (never cut off), and the photo below keeps its size. */}
-          <p className="mt-4 text-center text-base font-bold text-slate-900">{t.usesTitle}</p>
-          <ul className="mt-1.5 flex h-[30px] flex-wrap gap-x-1.5 gap-y-8 overflow-hidden">
+          <p className="mt-5 text-[17px] font-bold text-[#191f28]">{t.usesTitle}</p>
+          <ul className="mt-2 flex h-[30px] flex-wrap gap-x-1.5 gap-y-8 overflow-hidden">
             {t.uses.map((u) => (
               <li
                 key={u}
                 // White with a theme-navy outline, so the tags read as labels, not buttons.
-                className="flex h-[30px] flex-auto items-center justify-center rounded-full border border-slate-900 bg-white px-3 text-[13px] font-bold whitespace-nowrap text-slate-900"
+                className="flex h-[30px] flex-auto items-center justify-center rounded-lg bg-[#f2f4f6] px-3 text-[13px] font-semibold whitespace-nowrap text-[#4e5968]"
               >
                 {u}
               </li>
             ))}
           </ul>
           {/* Just a picture (not tappable). Grows into the space left above the bottom buttons. */}
-          <div className="mt-2.5 flex min-h-56 w-full flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="mt-3 flex min-h-56 w-full flex-1 overflow-hidden rounded-[20px] bg-[#f2f4f6]">
             <SamplePreview badge={t.sampleBadge} time={t.sampleTime} />
           </div>
           {/* Quiet one-liner; tapping it opens the privacy policy. */}
-          <Link href="/privacy" className="mt-2.5 flex items-center justify-center gap-1 text-[11px] text-slate-400">
+          <Link href="/privacy" className="mt-2.5 flex items-center justify-center gap-1 text-[11px] text-[#8b95a1]">
             <svg viewBox="0 0 24 24" className="h-3 w-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden>
               <rect x="5" y="11" width="14" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 0 1 8 0v4" />
@@ -666,8 +666,8 @@ export default function WatermarkCamera() {
           {/* Pinned to the bottom so the shutter is on the first screen even on small phones. */}
           <div
             style={adH ? { bottom: `calc(${adH}px + env(safe-area-inset-bottom))` } : undefined}
-            className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2.5 bg-slate-50/95 px-5 pt-3 pb-1 backdrop-blur">
-            {checkButton(t.check, `${btn} border border-slate-900 bg-white py-4 text-base text-slate-900 ${busy ? "pointer-events-none opacity-40" : ""}`)}
+            className="sticky bottom-0 -mx-5 mt-auto grid grid-cols-2 gap-2 bg-white/95 px-5 pt-3 pb-1 backdrop-blur">
+            {checkButton(t.check, `${ghost} ${busy ? "pointer-events-none opacity-40" : ""}`)}
             <button onClick={openCamera} disabled={!!busy} className={`${primary} gap-1.5`}>
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
                 <path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z" />
@@ -678,7 +678,7 @@ export default function WatermarkCamera() {
           </div>
           {/* Fills the home-indicator strip under the native banner so scrolled content doesn't show through. */}
           {adH > 0 && (
-            <div aria-hidden className="fixed inset-x-0 bottom-0 z-20 h-[env(safe-area-inset-bottom)] bg-slate-50" />
+            <div aria-hidden className="fixed inset-x-0 bottom-0 z-20 h-[env(safe-area-inset-bottom)] bg-white" />
           )}
         </>
       )}
