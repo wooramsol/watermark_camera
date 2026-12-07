@@ -764,18 +764,18 @@ export default function WatermarkCamera() {
           onClick={() => setPickNote(false)}
         >
           <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <p className="whitespace-pre-line text-center text-[15px] leading-relaxed font-bold text-balance text-slate-800">{t.pickNote}</p>
+            <p className="whitespace-pre-line text-center text-[15px] leading-relaxed font-bold text-balance text-[#191f28]">{t.pickNote}</p>
             <div className="mt-5 grid gap-2">
               {pickButton}
               {/* Opens the system share sheet with the install link (copies it where sharing isn't available). */}
-              <button onClick={shareInstallLink} className={`${primary} gap-1.5`}>
+              <button onClick={shareInstallLink} className={`${ghost} gap-1.5`}>
                 <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M12 3v12M7 8l5-5 5 5" />
                   <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
                 </svg>
                 {t.pickRequest}
               </button>
-              <button onClick={() => setPickNote(false)} className={`${btn} border border-slate-900 bg-white py-4 text-base text-slate-900`}>
+              <button onClick={() => setPickNote(false)} className={`${btn} bg-[#f2f4f6] py-4 text-[17px] text-[#4e5968]`}>
                 {t.pickCancel}
               </button>
             </div>
@@ -832,7 +832,7 @@ function Verdict({
   const time = record?.time ?? null;
   const unsure = !same && !edited && res.found ? t.unsure[remote && remote.kind in t.unsure ? (remote.kind as keyof Dict["unsure"]) : "noid"] : null;
   const showPattern = !edited && ev && res.found;
-  const card = "mt-3 shrink-0 rounded-2xl border p-4";
+  const card = "mt-3 shrink-0 rounded-2xl p-4";
   const title = "flex items-center gap-2 text-[17px] leading-snug font-black";
   const badge = "grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs text-white";
   return (
@@ -894,7 +894,7 @@ function Verdict({
           <p className="mt-1.5 text-sm leading-snug">{unsure[1]}</p>
         </div>
       ) : (
-        <div className={`${card} border-slate-200 bg-white`}>
+        <div className={`${card} bg-[#f9fafb]`}>
           <p className={title}>
             <span className={`${badge} bg-slate-400`}>✕</span>
             {t.no}
@@ -914,7 +914,7 @@ function Verdict({
 
       {/* Pattern comparison, always shown. */}
       {ev && (
-        <div className={`${showPattern ? "" : "mt-3"} shrink-0 rounded-2xl border border-slate-200 bg-white p-4`}>
+        <div className={`${showPattern ? "" : "mt-3"} shrink-0 rounded-2xl bg-[#f9fafb] p-4`}>
           {showPattern && (
             <div className="mb-3 space-y-1 text-[11px] leading-snug text-slate-500">
               <p className="flex items-center gap-1.5">
