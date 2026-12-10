@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { AdMob, BannerAdPluginEvents, BannerAdPosition, BannerAdSize } from "@capacitor-community/admob";
+import { AdMob, BannerAdPluginEvents, BannerAdPosition, BannerAdSize, InterstitialAdPluginEvents } from "@capacitor-community/admob";
 import {
   MIN_PIXELS,
   TILE_CELLS,
@@ -210,6 +210,52 @@ const adReady = () =>
     });
   }));
 
+/** AdMob "result_interstitial" unit, shown sometimes when leaving a verdict. */
+const AD_INTERSTITIAL_ID = "ca-app-pub-8103496536311258/3161925234";
+const CHECKS = "nofakecam.checks"; // verdicts shown on this install
+const AD_DUE = "nofakecam.interstitialDue"; // "1": the next time a verdict is closed, show the interstitial
+let adLoaded = false;
+let adLoading: Promise<void> | null = null;
+let adListening = false;
+
+/** Loads the interstitial ahead of time, so closing a verdict shows it at once. */
+function prepareInterstitial() {
+  if (!isNative() || adLoaded || localStorage.getItem(AD_DUE) !== "1") return;
+  adLoading ??= (async () => {
+    await adReady();
+    if (!adListening) {
+      adListening = true;
+      void AdMob.addListener(InterstitialAdPluginEvents.Showed, () => {
+        adLoaded = false;
+        localStorage.removeItem(AD_DUE);
+      });
+    }
+    await AdMob.prepareInterstitial({ adId: AD_INTERSTITIAL_ID, npa: true });
+    adLoaded = true;
+  })()
+    .catch(() => {})
+    .finally(() => (adLoading = null));
+}
+
+/**
+ * Counts a verdict. The first one is never followed by an ad; after that every third one is (the 4th, 7th, 10th…).
+ * The count is kept on the phone, so quitting the app from a verdict carries the ad over to the next verdict closed.
+ */
+function countCheck() {
+  if (!isNative()) return;
+  const n = (Number(localStorage.getItem(CHECKS)) || 0) + 1;
+  localStorage.setItem(CHECKS, String(n));
+  if (n > 1 && (n - 1) % 3 === 0) localStorage.setItem(AD_DUE, "1");
+  prepareInterstitial();
+}
+
+/** Leaving a verdict: shows the interstitial if one is due and loaded; if it didn't load, it stays due. */
+function closeCheck() {
+  if (!isNative() || localStorage.getItem(AD_DUE) !== "1") return;
+  if (adLoaded) AdMob.showInterstitial().catch(() => (adLoaded = false));
+  else prepareInterstitial();
+}
+
 /**
  * Home-screen banner (native app only). Shown on home, hidden on every other screen so it never covers the camera
  * or a verdict. Returns the banner height so the home layout can keep its buttons above it.
@@ -219,6 +265,7 @@ function useHomeBanner(onHome: boolean) {
   useEffect(() => {
     if (!isNative()) return;
     const sub = AdMob.addListener(BannerAdPluginEvents.SizeChanged, (s) => setHeight(s.height));
+    prepareInterstitial(); // one left due when the app was quit on a verdict
     return () => void sub.then((h) => h.remove());
   }, []);
   useEffect(() => {
@@ -444,6 +491,7 @@ export default function WatermarkCamera() {
       const res = verify(img);
       const remote = res.found ? await checkRemote(res, img) : null;
       setView({ kind: "check", res, remote, url: URL.createObjectURL(f), w: c.width, h: c.height });
+      countCheck();
     } catch {
       setError(t.loadFail);
     } finally {
@@ -600,7 +648,10 @@ export default function WatermarkCamera() {
         <div className="flex min-w-0 items-center gap-1">
           {(view.kind === "shot" || view.kind === "check" || view.kind === "inking") && (
             <button
-              onClick={() => setView({ kind: "home" })}
+              onClick={() => {
+                if (view.kind === "check") closeCheck();
+                setView({ kind: "home" });
+              }}
               disabled={view.kind === "inking"}
               aria-label={t.home}
               className="-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-900 active:bg-slate-200"

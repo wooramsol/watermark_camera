@@ -95,7 +95,7 @@ export default function Privacy() {
 
       <Section title="4. 광고 (Google AdMob)">
         <p>
-          앱(iOS)의 첫 화면 아래에는 Google AdMob 배너 광고가 표시됩니다. 촬영 화면, 검증 결과 화면과 웹사이트에는 광고가 없습니다.
+          앱(iOS)의 첫 화면 아래에는 Google AdMob 배너 광고가 표시되고, 검증 결과 화면을 닫을 때 가끔 전면 광고가 표시됩니다(첫 검증 이후 세 번에 한 번). 촬영 화면, 검증 결과를 보는 동안과 웹사이트에는 광고가 없습니다.
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>
@@ -209,8 +209,9 @@ export default function Privacy() {
 
         <Section title="4. Ads (Google AdMob)">
           <p>
-            The iOS app shows a Google AdMob banner at the bottom of its home screen. There are no ads on the camera or result
-            screens, or on the website.
+            The iOS app shows a Google AdMob banner at the bottom of its home screen, and sometimes a full-screen ad when you
+            close a verification result (once every three checks, never after the first). There are no ads on the camera
+            screen, while a result is shown, or on the website.
           </p>
           <ul className="list-disc space-y-1 pl-5">
             <li>
